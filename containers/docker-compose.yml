@@ -1,0 +1,14 @@
+services:
+  frontend:
+    image: ubuntu:24.04
+    container_name: frontend
+    command: sleep infinity
+  intake:
+    image: ubuntu:24.04
+    container_name: intake
+    command: sleep infinity
+  inventory:
+    image: ubuntu:24.04
+    container_name: inventory
+    command: sleep infinity
+  
