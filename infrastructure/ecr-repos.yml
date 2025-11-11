@@ -1,0 +1,62 @@
+Resources:
+  FrontendECRRepository:
+    Type: AWS::ECR::Repository
+    Properties:
+      RepositoryName: storefront-frontend
+      ImageScanningConfiguration:
+        ScanOnPush: true
+      ImageTagMutability: MUTABLE
+      Tags:
+        - Key: Name
+          Value: !Sub ${AWS::StackName}-ecr-frontend
+
+  OrdersServiceECRRepository:
+    Type: AWS::ECR::Repository
+    Properties:
+      RepositoryName: storefront-orders-service
+      ImageScanningConfiguration:
+        ScanOnPush: true
+      ImageTagMutability: MUTABLE
+      Tags:
+        - Key: Name
+          Value: !Sub ${AWS::StackName}-ecr-orders-service
+
+  DeliveryServiceECRRepository:
+    Type: AWS::ECR::Repository
+    Properties:
+      RepositoryName: storefront-delivery-service
+      ImageScanningConfiguration:
+        ScanOnPush: true
+      ImageTagMutability: MUTABLE
+      Tags:
+        - Key: Name
+          Value: !Sub ${AWS::StackName}-ecr-delivery-service
+
+  InventoryServiceECRRepository:
+    Type: AWS::ECR::Repository
+    Properties:
+      RepositoryName: storefront-inventory-service
+      ImageScanningConfiguration:
+        ScanOnPush: true
+      ImageTagMutability: MUTABLE
+      Tags:
+        - Key: Name
+          Value: !Sub ${AWS::StackName}-ecr-inventory-service
+
+Outputs:
+  FrontendECRRepositoryUri:
+    Value: !GetAtt FrontendECRRepository.RepositoryUri
+    Export:
+      Name: !Sub ${AWS::StackName}-frontend-ecr-repo-uri
+  OrdersServiceECRRepositoryUri:
+    Value: !GetAtt OrdersServiceECRRepository.RepositoryUri
+    Export:
+      Name: !Sub ${AWS::StackName}-orders-service-ecr-repo-uri
+  DeliveryServiceECRRepositoryUri:
+    Value: !GetAtt DeliveryServiceECRRepository.RepositoryUri
+    Export:
+      Name: !Sub ${AWS::StackName}-delivery-service-ecr-repo-uri
+  InventoryServiceECRRepositoryUri:
+    Value: !GetAtt InventoryServiceECRRepository.RepositoryUri
+    Export:
+      Name: !Sub ${AWS::StackName}-inventory-service-ecr-repo-uri
