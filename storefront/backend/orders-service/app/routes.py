@@ -4,13 +4,25 @@ from typing import List, Optional
 from datetime import datetime
 import httpx
 import os
+import hashlib
+import smtplib
+from email.mime.text import MIMEText
+from email.mime.multipart import MIMEMultipart
 from .database import get_db
-from .models import User, Order, OrderItem
+from .models import Admin, Order, OrderItem
 from pydantic import BaseModel, EmailStr
 
 router = APIRouter()
 
 INVENTORY_SERVICE_URL = os.getenv("INVENTORY_SERVICE_URL", "http://localhost:5002/api")
+DELIVERY_SERVICE_URL = os.getenv("DELIVERY_SERVICE_URL", "http://localhost:5003/api")
+
+# Email configuration
+SMTP_SERVER = os.getenv("SMTP_SERVER", "smtp.gmail.com")
+SMTP_PORT = int(os.getenv("SMTP_PORT", "587"))
+SMTP_USER = os.getenv("SMTP_USER", "")
+SMTP_PASSWORD = os.getenv("SMTP_PASSWORD", "")
+FROM_EMAIL = os.getenv("FROM_EMAIL", "noreply@storefront.com")
 
 # Pydantic schemas
 class AddressSchema(BaseModel):
@@ -40,12 +52,85 @@ class CreateOrderSchema(BaseModel):
 class UpdateOrderStatusSchema(BaseModel):
     status: str
 
+class AdminLoginSchema(BaseModel):
+    email: EmailStr
+    password: str
+
+class AdminOrderUpdateSchema(BaseModel):
+    status: str
+
 
 # Helper Functions
 def generate_order_id():
     """Generate unique order ID"""
     timestamp = int(datetime.now().timestamp() * 1000)
     return f"ORD-2024-{timestamp}"
+
+
+def hash_password(password: str) -> str:
+    """Hash password using SHA-256"""
+    return hashlib.sha256(password.encode()).hexdigest()
+
+
+def verify_admin(admin_id: int, db: Session) -> Admin:
+    """Verify if admin exists"""
+    admin = db.query(Admin).filter(Admin.id == admin_id).first()
+    if not admin:
+        raise HTTPException(status_code=403, detail="Admin access required")
+    return admin
+
+
+def send_email(to_email: str, subject: str, body: str):
+    """Send email notification"""
+    if not SMTP_USER or not SMTP_PASSWORD:
+        print(f"Email not configured - would send: {subject} to {to_email}")
+        return
+    
+    try:
+        msg = MIMEMultipart()
+        msg['From'] = FROM_EMAIL
+        msg['To'] = to_email
+        msg['Subject'] = subject
+        
+        msg.attach(MIMEText(body, 'plain'))
+        
+        server = smtplib.SMTP(SMTP_SERVER, SMTP_PORT)
+        server.starttls()
+        server.login(SMTP_USER, SMTP_PASSWORD)
+        text = msg.as_string()
+        server.sendmail(FROM_EMAIL, to_email, text)
+        server.quit()
+        
+        print(f"Email sent successfully to {to_email}")
+    except Exception as e:
+        print(f"Failed to send email to {to_email}: {e}")
+
+
+def get_order_status_email_content(order_id: str, status: str, customer_name: str):
+    """Generate email content for order status updates"""
+    status_messages = {
+        "confirmed": {
+            "subject": f"Order Confirmed - {order_id}",
+            "body": f"Hello {customer_name},\n\nGreat news! Your order {order_id} has been confirmed and payment has been verified.\n\nWe'll start processing your order soon and notify you when it ships.\n\nThank you for your business!\n\nBest regards,\nStorefront Team"
+        },
+        "shipped": {
+            "subject": f"Order Shipped - {order_id}",
+            "body": f"Hello {customer_name},\n\nYour order {order_id} has been shipped! \n\nYou'll receive tracking information shortly. You can also track your package on the carrier's website using your tracking number.\n\nExpected delivery: 3-5 business days\n\nThank you for your business!\n\nBest regards,\nStorefront Team"
+        },
+        "delivered": {
+            "subject": f"Order Delivered - {order_id}",
+            "body": f"Hello {customer_name},\n\nGreat news! Your order {order_id} has been delivered.\n\nWe hope you love your purchase! If you have any questions or concerns, please don't hesitate to contact us.\n\nThank you for choosing us!\n\nBest regards,\nStorefront Team"
+        },
+        "failed": {
+            "subject": f"Order Issue - {order_id}",
+            "body": f"Hello {customer_name},\n\nWe're sorry to inform you that there was an issue with your order {order_id}.\n\nOur team will contact you shortly to resolve this matter. Any charges will be refunded accordingly.\n\nWe apologize for the inconvenience.\n\nBest regards,\nStorefront Team"
+        }
+    }
+    
+    return status_messages.get(status, {
+        "subject": f"Order Update - {order_id}",
+        "body": f"Hello {customer_name},\n\nYour order {order_id} status has been updated to: {status}\n\nThank you for your business!\n\nBest regards,\nStorefront Team"
+    })
 
 
 async def check_and_update_inventory(items: List[OrderItemSchema], order_id: str):
@@ -112,29 +197,9 @@ async def create_order(order_data: CreateOrderSchema, db: Session = Depends(get_
     # Check and update inventory
     await check_and_update_inventory(order_data.items, order_id)
     
-    # Create or get user
-    user = db.query(User).filter(User.email == order_data.email).first()
-    if not user:
-        user = User(
-            email=order_data.email,
-            name=order_data.name,
-            phone=order_data.phone,
-            address={
-                "street": order_data.address,
-                "city": order_data.city,
-                "state": order_data.state,
-                "zipCode": order_data.zipCode,
-                "country": "USA"
-            }
-        )
-        db.add(user)
-        db.commit()
-        db.refresh(user)
-    
-    # Create order
+    # Create order (store customer info directly - no user table needed)
     order = Order(
         order_id=order_id,
-        user_id=user.id,
         user_email=order_data.email,
         user_name=order_data.name,
         shipping_address={
@@ -296,17 +361,151 @@ async def cancel_order(order_id: str, db: Session = Depends(get_db)):
     return {"message": "Order cancelled successfully", "orderId": order_id}
 
 
-@router.get("/users/{user_id}")
-def get_user(user_id: int, db: Session = Depends(get_db)):
-    """Get user details"""
-    user = db.query(User).filter(User.id == user_id).first()
-    if not user:
-        raise HTTPException(status_code=404, detail="User not found")
-    return user.to_dict()
+# User routes removed - using guest checkout only
 
 
-@router.get("/users")
-def get_all_users(skip: int = 0, limit: int = 100, db: Session = Depends(get_db)):
-    """Get all users"""
-    users = db.query(User).offset(skip).limit(limit).all()
-    return [user.to_dict() for user in users]
+# Admin Routes
+
+@router.post("/admin/login")
+def admin_login(login_data: AdminLoginSchema, db: Session = Depends(get_db)):
+    """Admin login"""
+    admin = db.query(Admin).filter(Admin.email == login_data.email).first()
+    
+    if not admin:
+        raise HTTPException(status_code=401, detail="Invalid credentials")
+    
+    # Check password
+    if admin.password != hash_password(login_data.password):
+        raise HTTPException(status_code=401, detail="Invalid credentials")
+    
+    return {
+        "message": "Login successful",
+        "user": admin.to_dict()
+    }
+
+
+@router.get("/admin/orders")
+def get_admin_orders(
+    skip: int = 0,
+    limit: int = 100,
+    status: Optional[str] = None,
+    admin_id: int = 1,  # Simple admin validation - in real app use JWT
+    db: Session = Depends(get_db)
+):
+    """Get all orders for admin dashboard"""
+    # Verify admin
+    verify_admin(admin_id, db)
+    
+    query = db.query(Order)
+    
+    if status:
+        query = query.filter(Order.status == status)
+    
+    orders = query.order_by(Order.created_at.desc()).offset(skip).limit(limit).all()
+    
+    result = []
+    for order in orders:
+        order_dict = order.to_dict()
+        items = db.query(OrderItem).filter(OrderItem.order_id == order.order_id).all()
+        order_dict["items"] = [item.to_dict() for item in items]
+        result.append(order_dict)
+    
+    return result
+
+
+@router.put("/admin/orders/{order_id}/status")
+async def admin_update_order_status(
+    order_id: str,
+    status_update: AdminOrderUpdateSchema,
+    admin_id: int = 1,  # Simple admin validation
+    db: Session = Depends(get_db)
+):
+    """Admin update order status with business logic"""
+    # Verify admin
+    verify_admin(admin_id, db)
+    
+    order = db.query(Order).filter(Order.order_id == order_id).first()
+    if not order:
+        raise HTTPException(status_code=404, detail="Order not found")
+    
+    # Validate status transitions (business logic)
+    old_status = order.status
+    new_status = status_update.status
+    
+    # Define valid status transitions
+    valid_transitions = {
+        "pending": ["confirmed", "failed"],  # Can only confirm or fail from pending
+        "confirmed": ["shipped"],            # Once confirmed, can only ship
+        "shipped": ["delivered"],            # Once shipped, can only deliver
+        "delivered": [],                     # Final state - no transitions
+        "failed": []                         # Final state - no transitions
+    }
+    
+    # Check if transition is valid
+    if new_status not in valid_transitions.get(old_status, []):
+        if old_status == new_status:
+            raise HTTPException(status_code=400, detail=f"Order is already {old_status}")
+        raise HTTPException(
+            status_code=400, 
+            detail=f"Cannot change order status from '{old_status}' to '{new_status}'. Valid transitions: {valid_transitions.get(old_status, [])}"
+        )
+    
+    # Handle failed orders - restore inventory (only from pending)
+    if new_status == "failed" and old_status == "pending":
+        items = db.query(OrderItem).filter(OrderItem.order_id == order_id).all()
+        
+        # Restore inventory
+        async with httpx.AsyncClient() as client:
+            for item in items:
+                try:
+                    await client.post(
+                        f"{INVENTORY_SERVICE_URL}/inventory/update/{item.product_id}",
+                        json={
+                            "quantity_change": item.quantity,
+                            "reason": "order_failed",
+                            "order_id": order_id
+                        }
+                    )
+                except httpx.HTTPError:
+                    pass  # Continue even if inventory update fails
+    
+    # Create delivery when status changes to shipped
+    if status_update.status == "shipped" and old_status != "shipped":
+        try:
+            async with httpx.AsyncClient() as client:
+                await client.post(
+                    f"{DELIVERY_SERVICE_URL}/delivery",
+                    json={
+                        "orderId": order_id,
+                        "carrier": "FedEx",
+                        "carrierService": "Express"
+                    }
+                )
+        except httpx.HTTPError:
+            pass  # Continue even if delivery creation fails
+    
+    # Update order status
+    order.status = status_update.status
+    db.commit()
+    db.refresh(order)
+    
+    # Send email notification for important status changes
+    if status_update.status in ["confirmed", "shipped", "delivered", "failed"]:
+        try:
+            email_content = get_order_status_email_content(
+                order_id, 
+                status_update.status, 
+                order.user_name or "Customer"
+            )
+            send_email(
+                order.user_email,
+                email_content["subject"],
+                email_content["body"]
+            )
+        except Exception as e:
+            print(f"Failed to send email notification: {e}")
+    
+    return {
+        "message": f"Order status updated from {old_status} to {status_update.status}",
+        "order": order.to_dict()
+    }

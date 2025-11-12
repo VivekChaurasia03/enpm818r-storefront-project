@@ -1,15 +1,14 @@
-from sqlalchemy import Column, Integer, String, Float, Text, TIMESTAMP, ForeignKey, JSON
+from sqlalchemy import Column, Integer, String, Float, Text, TIMESTAMP, ForeignKey, JSON, Boolean
 from sqlalchemy.sql import func
 from .database import Base
 
-class User(Base):
-    __tablename__ = "users"
+class Admin(Base):
+    __tablename__ = "admins"
 
     id = Column(Integer, primary_key=True, index=True, autoincrement=True)
     email = Column(String(255), unique=True, nullable=False, index=True)
-    name = Column(String(255), nullable=True)
-    phone = Column(String(20), nullable=True)
-    address = Column(JSON, nullable=True)
+    name = Column(String(255), nullable=False)
+    password = Column(String(255), nullable=False)
     created_at = Column(TIMESTAMP, server_default=func.now())
     updated_at = Column(TIMESTAMP, server_default=func.now(), onupdate=func.now())
 
@@ -18,8 +17,6 @@ class User(Base):
             "id": self.id,
             "email": self.email,
             "name": self.name,
-            "phone": self.phone,
-            "address": self.address,
             "createdAt": self.created_at.isoformat() if self.created_at else None,
             "updatedAt": self.updated_at.isoformat() if self.updated_at else None
         }
@@ -30,7 +27,6 @@ class Order(Base):
 
     id = Column(Integer, primary_key=True, index=True, autoincrement=True)
     order_id = Column(String(50), unique=True, nullable=False, index=True)
-    user_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
     user_email = Column(String(255), nullable=True)
     user_name = Column(String(255), nullable=True)
     shipping_address = Column(JSON, nullable=True)
@@ -44,7 +40,6 @@ class Order(Base):
         return {
             "id": self.id,
             "orderId": self.order_id,
-            "userId": self.user_id,
             "userEmail": self.user_email,
             "userName": self.user_name,
             "shippingAddress": self.shipping_address,

@@ -118,6 +118,119 @@ python -m app.main
 - **order_items**: Order line items
 - **deliveries**: Delivery tracking
 - **inventory_changes**: Stock change history
+- **admins**: Admin user accounts
+
+## 🔐 Admin Access
+
+The system includes an admin dashboard for order management.
+
+**Default Admin Credentials:**
+- Email: `admin@storefront.com`
+- Password: `admin123`
+
+**Admin Features:**
+- View all orders
+- Update order status
+- Automatic email notifications to customers
+- Order tracking management
+
+**Access:** Navigate to `/admin` on the frontend
+
+## 📧 Email Notifications
+
+The system sends automated email notifications when order status changes.
+
+**To Enable Real Email Notifications:**
+
+**Setup Gmail for Class Project (Recommended):**
+
+**Step 1: Setup Gmail App Password**
+1. Enable 2-factor authentication on your Google account
+2. Go to Google Account → Security → App passwords
+3. Generate password for "Mail" (you'll get a 16-character code)
+4. **Important**: Use the App Password, NOT your regular Gmail password
+
+**Step 2: Update Configuration**
+The `docker-compose.yml` is already configured for Gmail. Update these values:
+
+```yaml
+environment:
+  SMTP_SERVER: smtp.gmail.com           # ✅ Already set
+  SMTP_PORT: 587                        # ✅ Already set  
+  SMTP_USER: your-actual-email@gmail.com     # 📝 Replace this
+  SMTP_PASSWORD: abcd-efgh-ijkl-mnop         # 📝 Replace with App Password
+  FROM_EMAIL: your-actual-email@gmail.com    # 📝 Replace this
+```
+
+**Step 3: Restart Containers**
+```bash
+docker-compose up -d --build
+```
+
+**Step 4: Test Email Flow**
+1. Place order with real email address (yours or classmate's)
+2. Login to admin: `admin@storefront.com` / `admin123`  
+3. Update order status → Real email sent to customer!
+
+**Gmail Limits:**
+- **500 emails/day free** (perfect for class demo)
+- **Real emails sent** to actual inboxes
+- **No additional signup required** (use existing Gmail)
+
+**Important:** Docker containers get environment variables from `docker-compose.yml`, not `.env` files.
+
+**Email Triggers:**
+- Order confirmed
+- Order shipped (creates delivery tracking)
+- Order delivered
+- Order failed (restores inventory)
+
+## 🔄 Order Status Flow
+
+**Business Logic - Linear Status Progression:**
+
+```
+pending → confirmed → shipped → delivered
+    ↓
+  failed
+```
+
+**Status Transitions:**
+- **pending**: Can move to `confirmed` or `failed` only
+- **confirmed**: Can only move to `shipped` (no going back)
+- **shipped**: Can only move to `delivered` (no going back)  
+- **delivered**: Final state (no changes allowed)
+- **failed**: Final state (no changes allowed)
+
+**Admin Dashboard:**
+- Dropdown shows only valid next statuses
+- Final states (delivered/failed) are disabled
+- Cannot skip steps in the progression
+
+## 🛒 Features
+
+### Customer Features
+- Browse product catalog
+- Add items to cart
+- Guest checkout (no account required)
+- Order tracking by Order ID
+- Automatic email notifications
+
+### Admin Features
+- Admin login/dashboard
+- View all orders with filtering
+- Update order status
+- Automatic inventory management
+- Email notification system
+- Delivery tracking integration
+
+### System Features
+- Microservices architecture
+- Real-time inventory management
+- Cross-service communication
+- Database initialization with seed data
+- Docker containerization
+- Health check endpoints
 
 ## 🚢 Deployment
 
@@ -156,7 +269,3 @@ kubectl apply -f k8s/
 ## 👥 Team
 
 ENPM818R - Fall 2025 Group Project
-
-## 📝 License
-
-MIT

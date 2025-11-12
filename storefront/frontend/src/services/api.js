@@ -2,9 +2,9 @@
 // Real APIs only (no mocks). Components expect objects named inventoryService, ordersService, deliveryService
 // and they expect each call to resolve to { data: ... }.
 
-const INVENTORY_API = import.meta.env.VITE_INVENTORY_API || 'http://localhost:5002/api';
-const ORDERS_API    = import.meta.env.VITE_ORDERS_API    || 'http://localhost:5001/api';
-const DELIVERY_API  = import.meta.env.VITE_DELIVERY_API  || 'http://localhost:5003/api';
+const INVENTORY_API = import.meta.env.VITE_INVENTORY_API || '/api/inventory';
+const ORDERS_API    = import.meta.env.VITE_ORDERS_API    || '/api/orders';
+const DELIVERY_API  = import.meta.env.VITE_DELIVERY_API  || '/api/delivery';
 
 const DEFAULT_TIMEOUT = Number(import.meta.env.VITE_API_TIMEOUT_MS || 10000);
 
@@ -89,6 +89,22 @@ export const ordersService = {
 
   // DELETE /api/orders/:orderId
   cancelOrder: (orderId) => apiFetch(ORDERS_API, `/orders/${encodeURIComponent(orderId)}`, { method: 'DELETE' }),
+
+  // Admin endpoints
+  adminLogin: (email, password) => 
+    apiFetch(ORDERS_API, `/admin/login`, {
+      method: 'POST',
+      body: { email, password }
+    }),
+  
+  getAdminOrders: (params = {}) => 
+    apiFetch(ORDERS_API, `/admin/orders${qs(params)}`),
+  
+  adminUpdateOrderStatus: (orderId, status) =>
+    apiFetch(ORDERS_API, `/admin/orders/${encodeURIComponent(orderId)}/status?admin_id=1`, {
+      method: 'PUT',
+      body: { status }
+    }),
 };
 
 /* ========================== DELIVERY SERVICE (5003) ========================= */

@@ -4,6 +4,8 @@ import Navbar from './components/Navbar';
 import ProductList from './components/ProductList';
 import Cart from './components/Cart';
 import Checkout from './components/Checkout';
+import OrderTracking from './components/OrderTracking';
+import Admin from './components/Admin';
 
 function App() {
   const [cartItems, setCartItems] = useState([]);
@@ -86,37 +88,50 @@ function App() {
 
   return (
     <Router>
-      <div className="min-h-screen bg-gray-50">
-        <Navbar cartItemCount={cartItemCount} />
+      <Routes>
+        {/* Admin Route - No Navbar */}
+        <Route path="/admin" element={<Admin />} />
         
-        <Routes>
-          <Route 
-            path="/" 
-            element={<ProductList onAddToCart={handleAddToCart} />} 
-          />
-          
-          <Route 
-            path="/cart" 
-            element={
-              <Cart 
-                cartItems={cartItems}
-                onUpdateQuantity={handleUpdateQuantity}
-                onRemoveItem={handleRemoveItem}
+        {/* Regular Routes - With Navbar */}
+        <Route path="/*" element={
+          <div className="min-h-screen bg-gray-50">
+            <Navbar cartItemCount={cartItemCount} />
+            
+            <Routes>
+              <Route 
+                path="/" 
+                element={<ProductList onAddToCart={handleAddToCart} />} 
               />
-            } 
-          />
-          
-          <Route 
-            path="/checkout" 
-            element={
-              <Checkout 
-                cartItems={cartItems}
-                onPlaceOrder={handlePlaceOrder}
+              
+              <Route 
+                path="/cart" 
+                element={
+                  <Cart 
+                    cartItems={cartItems}
+                    onUpdateQuantity={handleUpdateQuantity}
+                    onRemoveItem={handleRemoveItem}
+                  />
+                } 
               />
-            } 
-          />
-        </Routes>
-      </div>
+              
+              <Route 
+                path="/checkout" 
+                element={
+                  <Checkout 
+                    cartItems={cartItems}
+                    onPlaceOrder={handlePlaceOrder}
+                  />
+                } 
+              />
+              
+              <Route 
+                path="/track" 
+                element={<OrderTracking />} 
+              />
+            </Routes>
+          </div>
+        } />
+      </Routes>
     </Router>
   );
 }
