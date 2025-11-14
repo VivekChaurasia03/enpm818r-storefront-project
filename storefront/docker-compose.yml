@@ -1,0 +1,102 @@
+version: '3.8'
+
+services:
+  # MySQL Database
+  mysql:
+    image: mysql:8.0
+    container_name: storefront-mysql
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: storefront_db
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - storefront-network
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -proot || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 40s
+
+  # Inventory Service
+  inventory-service:
+    build: ./backend/inventory-service
+    container_name: inventory-service
+    restart: always
+    ports:
+      - "5002:5002"
+    environment:
+      DATABASE_URL: mysql+pymysql://root:root@mysql:3306/storefront_db
+      SERVICE_PORT: 5002
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - storefront-network
+
+  # Orders Service
+  orders-service:
+    build: ./backend/orders-service
+    container_name: orders-service
+    restart: always
+    ports:
+      - "5001:5001"
+    environment:
+      DATABASE_URL: mysql+pymysql://root:root@mysql:3306/storefront_db
+      SERVICE_PORT: 5001
+      INVENTORY_SERVICE_URL: http://inventory-service:5002/api
+      DELIVERY_SERVICE_URL: http://delivery-service:5003/api
+      # SMTP Configuration for Real Email Sending (Gmail)
+      SMTP_SERVER: smtp.gmail.com
+      SMTP_PORT: 587
+      SMTP_USER: greycr80@gmail.com
+      SMTP_PASSWORD: bikz nofa okpg msdu
+      FROM_EMAIL: greycr80@gmail.com
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - storefront-network
+
+  # Delivery Service
+  delivery-service:
+    build: ./backend/delivery-service
+    container_name: delivery-service
+    restart: always
+    ports:
+      - "5003:5003"
+    environment:
+      DATABASE_URL: mysql+pymysql://root:root@mysql:3306/storefront_db
+      SERVICE_PORT: 5003
+      ORDERS_SERVICE_URL: http://orders-service:5001/api
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - storefront-network
+
+  # Frontend
+  frontend:
+    build: ./frontend
+    container_name: storefront-frontend
+    restart: always
+    ports:
+      - "3000:80"
+    depends_on:
+      - inventory-service
+      - orders-service
+      - delivery-service
+    networks:
+      - storefront-network
+
+networks:
+  storefront-network:
+    driver: bridge
+
+volumes:
+  mysql_data:
