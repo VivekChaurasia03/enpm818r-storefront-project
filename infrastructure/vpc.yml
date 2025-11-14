@@ -231,15 +231,19 @@ Outputs:
   VPCId:
     Value: !Ref VPC
     Export:
-      Name: !Sub ${AWS::StackName}-vpc-id
+      Name: storefront-vpc-id
+  VPCCidr:
+    Value: !Ref VpcCidr
+    Export:
+      Name: storefront-vpc-cidr
   PublicSubnetIds:
-    Description: Comme-separated list of public subnet IDs
+    Description: Comma-separated list of public subnet IDs
     Value: !Join
       - ","
       - - !Ref PublicSubnet1
         - !Ref PublicSubnet2
     Export:
-      Name: !Sub ${AWS::StackName}-public-subnet-ids
+      Name: storefront-public-subnet-ids
   PrivateSubnetIds:
     Description: Comma-separated list of private subnet IDs
     Value: !Join
@@ -247,12 +251,12 @@ Outputs:
       - - !Ref PrivateSubnet1
         - !Ref PrivateSubnet2
     Export:
-      Name: !Sub ${AWS::StackName}-private-subnet-ids
+      Name: storefront-private-subnet-ids
   PrimaryAZ:
     Value: !Ref PrimaryAZ
     Export:
-      Name: !Sub ${AWS::StackName}-primary-az
+      Name: storefront-primary-az
   SecondaryAZ:
     Value: !Ref SecondaryAZ
     Export:
-      Name: !Sub ${AWS::StackName}-secondary-az
+      Name: storefront-secondary-az

@@ -47,16 +47,16 @@ Outputs:
   FrontendECRRepositoryUri:
     Value: !GetAtt FrontendECRRepository.RepositoryUri
     Export:
-      Name: !Sub ${AWS::StackName}-frontend-ecr-repo-uri
+      Name: storefront-frontend-ecr-repo-uri
   OrdersServiceECRRepositoryUri:
     Value: !GetAtt OrdersServiceECRRepository.RepositoryUri
     Export:
-      Name: !Sub ${AWS::StackName}-orders-service-ecr-repo-uri
+      Name: storefront-orders-service-ecr-repo-uri
   DeliveryServiceECRRepositoryUri:
     Value: !GetAtt DeliveryServiceECRRepository.RepositoryUri
     Export:
-      Name: !Sub ${AWS::StackName}-delivery-service-ecr-repo-uri
+      Name: storefront-delivery-service-ecr-repo-uri
   InventoryServiceECRRepositoryUri:
     Value: !GetAtt InventoryServiceECRRepository.RepositoryUri
     Export:
-      Name: !Sub ${AWS::StackName}-inventory-service-ecr-repo-uri
+      Name: storefront-inventory-service-ecr-repo-uri
