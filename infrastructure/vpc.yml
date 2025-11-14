@@ -244,6 +244,14 @@ Outputs:
         - !Ref PublicSubnet2
     Export:
       Name: storefront-public-subnet-ids
+  PublicSubnet1Id:
+    Value: !Ref PublicSubnet1
+    Export:
+      Name: storefront-public-subnet-1-id
+  PublicSubnet2Id:
+    Value: !Ref PublicSubnet2
+    Export:
+      Name: storefront-public-subnet-2-id
   PrivateSubnetIds:
     Description: Comma-separated list of private subnet IDs
     Value: !Join
@@ -252,6 +260,14 @@ Outputs:
         - !Ref PrivateSubnet2
     Export:
       Name: storefront-private-subnet-ids
+  PrivateSubnet1Id:
+    Value: !Ref PrivateSubnet1
+    Export:
+      Name: storefront-private-subnet-1-id
+  PrivateSubnet2Id:
+    Value: !Ref PrivateSubnet2
+    Export:
+      Name: storefront-private-subnet-2-id
   PrimaryAZ:
     Value: !Ref PrimaryAZ
     Export:
@@ -260,3 +276,7 @@ Outputs:
     Value: !Ref SecondaryAZ
     Export:
       Name: storefront-secondary-az
+  EksClusterName:
+    Value: !Ref EksClusterName
+    Export:
+      Name: storefront-eks-cluster-name
