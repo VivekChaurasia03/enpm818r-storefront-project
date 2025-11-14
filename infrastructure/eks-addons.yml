@@ -1,0 +1,123 @@
+Resources:
+  # Load balancer controller role and policy
+  LBCPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: storefront-eks-lbc-policy
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Action:
+              - "iam:CreateServiceLinkedRole"
+              - "ec2:DescribeAccountAttributes"
+              - "ec2:DescribeAddresses"
+              - "ec2:DescribeAvailabilityZones"
+              - "ec2:DescribeInternetGateways"
+              - "ec2:DescribeVpcs"
+              - "ec2:DescribeSubnets"
+              - "ec2:DescribeSecurityGroups"
+              - "ec2:DescribeInstances"
+              - "ec2:DescribeNetworkInterfaces"
+              - "ec2:DescribeSecurityGroupRules"
+              - "ec2:ModifyNetworkInterfaceAttribute"
+              - "ec2:CreateSecurityGroup"
+              - "ec2:CreateSecurityGroupRule"
+              - "ec2:DeleteSecurityGroupRule"
+              - "ec2:AuthorizeSecurityGroupIngress"
+              - "ec2:RevokeSecurityGroupIngress"
+              - "ec2:AuthorizeSecurityGroupEgress"
+              - "ec2:RevokeSecurityGroupEgress"
+              - "ec2:DeleteSecurityGroup"
+              - "elasticloadbalancing:*"
+              - "acm:DescribeCertificate"
+              - "acm:ListCertificates"
+              - "acm:GetCertificate"
+              - "wafv2:GetWebACL"
+              - "wafv2:GetWebACLForResource"
+              - "wafv2:AssociateWebACL"
+              - "wafv2:DisassociateWebACL"
+              - "shield:GetSubscriptionState"
+              - "shield:DescribeProtection"
+              - "shield:CreateProtection"
+              - "shield:DeleteProtection"
+            Resource: "*"
+
+  LBCRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: storefront-eks-lbc-role
+      ManagedPolicyArns:
+        - !Ref LBCPolicy
+      AssumeRolePolicyDocument:
+        Fn::Sub:
+          - |
+            {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Principal": {"Federated": "arn:aws:iam::${AWS::AccountId}:oidc-provider/${ImportedUrl}"},
+                  "Action": "sts:AssumeRoleWithWebIdentity",
+                  "Condition": {"StringEquals": {"${ImportedUrl}:sub": "system:serviceaccount:kube-system:aws-load-balancer-controller"}}
+                }
+              ]
+            }
+          - ImportedUrl: !ImportValue storefront-eks-oidc-provider-url
+      Tags:
+        - Key: Name
+          Value: !Sub ${AWS::StackName}-eks-lbc-role
+
+  ClusterAutoscalerPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: storefront-eks-cluster-autoscaler-policy
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Action:
+              - "autoscaling:DescribeAutoScalingGroups"
+              - "autoscaling:DescribeAutoScalingInstances"
+              - "autoscaling:DescribeLaunchConfigurations"
+              - "autoscaling:DescribeTags"
+              - "autoscaling:SetDesiredCapacity"
+              - "autoscaling:TerminateInstanceInAutoScalingGroup"
+              - "ec2:DescribeLaunchTemplateVersions"
+              - "ec2:DescribeInstanceTypes"
+            Resource: "*"
+
+  ClusterAutoscalerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: storefront-eks-cluster-autoscaler-role
+      ManagedPolicyArns:
+        - !Ref ClusterAutoscalerPolicy
+      AssumeRolePolicyDocument:
+        Fn::Sub:
+          - |
+            {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Principal": {"Federated": "arn:aws:iam::${AWS::AccountId}:oidc-provider/${ImportedUrl}"},
+                  "Action": "sts:AssumeRoleWithWebIdentity",
+                  "Condition": {"StringEquals": {"${ImportedUrl}:sub": "system:serviceaccount:kube-system:cluster-autoscaler"}}
+                }
+              ]
+            }
+          - ImportedUrl: !ImportValue storefront-eks-oidc-provider-url
+      Tags:
+        - Key: Name
+          Value: !Sub ${AWS::StackName}-eks-cluster-autoscaler-role 
+
+Outputs:
+  LBCRoleArn:
+    Value: !GetAtt LBCRole.Arn
+    Export:
+      Name: storefront-eks-lbc-role-arn
+  ClusterAutoscalerRoleArn:
+    Value: !GetAtt ClusterAutoscalerRole.Arn
+    Export:
+      Name: storefront-eks-cluster-autoscaler-role-arn
