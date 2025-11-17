@@ -1,0 +1,162 @@
+Resources:
+  BastionIAMRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service:
+                - ec2.amazonaws.com
+            Action:
+              - sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore
+      Policies:
+        - PolicyName: AllowReadDBSecret
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - secretsmanager:GetSecretValue
+                  - secretsmanager:DescribeSecret
+                Resource:
+                  !Join ["", [!ImportValue storefront-db-secret-arn, "*"]]
+      Tags:
+        - Key: Name
+          Value: !Sub ${AWS::StackName}-bastion-role
+
+  BastionInstanceProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties:
+      Roles:
+        - !Ref BastionIAMRole
+
+  BastionSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Security group for bastion host
+      VpcId: !ImportValue storefront-vpc-id
+      SecurityGroupEgress:
+        # Outbound HTTP
+        - IpProtocol: tcp
+          FromPort: 80
+          ToPort: 80
+          CidrIp: 0.0.0.0/0
+        # Outbound HTTPS
+        - IpProtocol: tcp
+          FromPort: 443
+          ToPort: 443
+          CidrIp: 0.0.0.0/0
+        # Outbound SSH
+        - IpProtocol: tcp
+          FromPort: 22
+          ToPort: 22
+          CidrIp: 0.0.0.0/0
+        # Outbound DNS
+        - IpProtocol: udp
+          FromPort: 53
+          ToPort: 53
+          CidrIp: 0.0.0.0/0
+        # Outbound ICMP (ping)
+        - IpProtocol: icmp
+          FromPort: -1
+          ToPort: -1
+          CidrIp: 0.0.0.0/0
+        # Outbound to RDS 
+        - IpProtocol: tcp
+          FromPort: 3306
+          ToPort: 3306
+          CidrIp: !ImportValue storefront-vpc-cidr
+      Tags:
+        - Key: Name
+          Value: !Sub ${AWS::StackName}-bastion-sg
+
+  BastionInstance:
+    Type: AWS::EC2::Instance
+    Properties:
+      InstanceType: t3.micro
+      ImageId: ami-0e3715d563348697d
+      SubnetId: !ImportValue storefront-private-subnet-1-id
+      SecurityGroupIds:
+        - !Ref BastionSecurityGroup
+      IamInstanceProfile: !Ref BastionInstanceProfile
+      UserData: !Base64
+        Fn::Sub:
+          - |
+            #!/bin/bash
+            systemctl enable amazon-ssm-agent
+            systemctl start amazon-ssm-agent
+            echo "export DB_SECRET_ARN=${DBSecretArn}" > /etc/profile.d/env.sh
+            echo "export DB_ENDPOINT=${DBEndpoint}" >> /etc/profile.d/env.sh
+            chmod +x /etc/profile.d/env.sh
+          - DBSecretArn: !ImportValue storefront-db-secret-arn
+            DBEndpoint: !ImportValue storefront-db-endpoint
+      Tags:
+        - Key: Name
+          Value: !Sub ${AWS::StackName}-bastion-instance
+
+  VpcEndpointSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Sg for VPC Endpoint
+      VpcId: !ImportValue storefront-vpc-id
+      SecurityGroupIngress:
+        # Allow HTTPS from anywhere in VPC
+        - IpProtocol: tcp
+          FromPort: 443
+          ToPort: 443
+          CidrIp: !ImportValue storefront-vpc-cidr
+      Tags:
+        - Key: Name
+          Value: !Sub ${AWS::StackName}-vpc-endpoint-sg
+
+  SSMEndpoint:
+    Type: AWS::EC2::VPCEndpoint
+    Properties:
+      ServiceName: !Sub com.amazonaws.${AWS::Region}.ssm
+      VpcId: !ImportValue storefront-vpc-id
+      VpcEndpointType: Interface
+      SubnetIds:
+        - !ImportValue storefront-private-subnet-1-id
+        - !ImportValue storefront-private-subnet-2-id
+      SecurityGroupIds:
+        - !Ref VpcEndpointSecurityGroup
+      PrivateDnsEnabled: true
+      Tags:
+        - Key: Name
+          Value: !Sub ${AWS::StackName}-ssm-endpoint
+
+  SSMMessagesEndpoint:
+    Type: AWS::EC2::VPCEndpoint
+    Properties:
+      ServiceName: !Sub com.amazonaws.${AWS::Region}.ssmmessages
+      VpcId: !ImportValue storefront-vpc-id
+      VpcEndpointType: Interface
+      SubnetIds:
+        - !ImportValue storefront-private-subnet-1-id
+        - !ImportValue storefront-private-subnet-2-id
+      SecurityGroupIds:
+        - !Ref VpcEndpointSecurityGroup
+      PrivateDnsEnabled: true
+      Tags:
+        - Key: Name
+          Value: !Sub ${AWS::StackName}-ssm-messages-endpoint
+
+  EC2MessagesEndpoint:
+    Type: AWS::EC2::VPCEndpoint
+    Properties:
+      ServiceName: !Sub com.amazonaws.${AWS::Region}.ec2messages
+      VpcId: !ImportValue storefront-vpc-id
+      VpcEndpointType: Interface
+      SubnetIds:
+        - !ImportValue storefront-private-subnet-1-id
+        - !ImportValue storefront-private-subnet-2-id
+      SecurityGroupIds:
+        - !Ref VpcEndpointSecurityGroup
+      PrivateDnsEnabled: true
+      Tags:
+        - Key: Name
+          Value: !Sub ${AWS::StackName}-ec2-messages-endpoint

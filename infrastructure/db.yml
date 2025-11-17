@@ -22,7 +22,11 @@ Resources:
         - IpProtocol: tcp
           FromPort: 3306
           ToPort: 3306
-          CidrIp: !ImportValue storefront-vpc-cidr
+          CidrIp: !ImportValue storefront-private-subnet-1-cidr
+        - IpProtocol: tcp
+          FromPort: 3306
+          ToPort: 3306
+          CidrIp: !ImportValue storefront-private-subnet-2-cidr
       Tags:
         - Key: Name
           Value: !Sub ${AWS::StackName}-db-sg
@@ -63,8 +67,8 @@ Outputs:
   DBEndpoint:
     Value: !GetAtt DBInstance.Endpoint.Address
     Export:
-      Name: !Sub ${AWS::StackName}-db-endpoint
+      Name: !Sub storefront-db-endpoint
   DBSecretArn:
     Value: !Ref DBSecret
     Export:
-      Name: !Sub ${AWS::StackName}-db-secret-arn
+      Name: !Sub storefront-db-secret-arn
