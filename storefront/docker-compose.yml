@@ -49,8 +49,8 @@ services:
     environment:
       DATABASE_URL: mysql+pymysql://root:root@mysql:3306/storefront_db
       SERVICE_PORT: 5001
-      INVENTORY_SERVICE_URL: http://inventory-service:5002/api
-      DELIVERY_SERVICE_URL: http://delivery-service:5003/api
+      INVENTORY_SERVICE_URL: http://inventory-service/api
+      DELIVERY_SERVICE_URL: http://delivery-service/api
       # SMTP Configuration for Real Email Sending (Gmail)
       SMTP_SERVER: smtp.gmail.com
       SMTP_PORT: 587
@@ -73,7 +73,7 @@ services:
     environment:
       DATABASE_URL: mysql+pymysql://root:root@mysql:3306/storefront_db
       SERVICE_PORT: 5003
-      ORDERS_SERVICE_URL: http://orders-service:5001/api
+      ORDERS_SERVICE_URL: http://orders-service/api
     depends_on:
       mysql:
         condition: service_healthy
