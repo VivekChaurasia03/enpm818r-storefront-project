@@ -65,7 +65,7 @@ Resources:
           FromPort: -1
           ToPort: -1
           CidrIp: 0.0.0.0/0
-        # Outbound to RDS 
+        # Outbound to RDS
         - IpProtocol: tcp
           FromPort: 3306
           ToPort: 3306
@@ -78,22 +78,17 @@ Resources:
     Type: AWS::EC2::Instance
     Properties:
       InstanceType: t3.micro
-      ImageId: ami-0e3715d563348697d
+      ImageId: ami-05518ebecfa85cb40
       SubnetId: !ImportValue storefront-private-subnet-1-id
       SecurityGroupIds:
         - !Ref BastionSecurityGroup
       IamInstanceProfile: !Ref BastionInstanceProfile
-      UserData: !Base64
-        Fn::Sub:
-          - |
-            #!/bin/bash
-            systemctl enable amazon-ssm-agent
-            systemctl start amazon-ssm-agent
-            echo "export DB_SECRET_ARN=${DBSecretArn}" > /etc/profile.d/env.sh
-            echo "export DB_ENDPOINT=${DBEndpoint}" >> /etc/profile.d/env.sh
-            chmod +x /etc/profile.d/env.sh
-          - DBSecretArn: !ImportValue storefront-db-secret-arn
-            DBEndpoint: !ImportValue storefront-db-endpoint
+      UserData:
+        Fn::Base64: |
+          #!/bin/bash
+          systemctl enable amazon-ssm-agent
+          systemctl start amazon-ssm-agent
+          cd /opt/enpm818r-storefront-project && git pull
       Tags:
         - Key: Name
           Value: !Sub ${AWS::StackName}-bastion-instance
@@ -160,3 +155,9 @@ Resources:
       Tags:
         - Key: Name
           Value: !Sub ${AWS::StackName}-ec2-messages-endpoint
+
+Outputs:
+  BastionInstanceId:
+    Value: !Ref BastionInstance
+    Export:
+      Name: storefront-bastion-instance-id

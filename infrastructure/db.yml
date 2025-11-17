@@ -63,12 +63,26 @@ Resources:
         - Key: Name
           Value: !Sub ${AWS::StackName}-db-instance
 
+  DBSecretArnParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name:  /storefront/db-secret-arn
+      Type: String
+      Value: !Ref DBSecret
+
+  DBEndpointParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: /storefront/db-endpoint
+      Type: String
+      Value: !GetAtt DBInstance.Endpoint.Address
+
 Outputs:
   DBEndpoint:
     Value: !GetAtt DBInstance.Endpoint.Address
     Export:
-      Name: !Sub storefront-db-endpoint
+      Name: storefront-db-endpoint
   DBSecretArn:
     Value: !Ref DBSecret
     Export:
-      Name: !Sub storefront-db-secret-arn
+      Name: storefront-db-secret-arn
