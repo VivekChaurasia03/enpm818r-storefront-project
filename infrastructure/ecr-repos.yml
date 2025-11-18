@@ -43,6 +43,34 @@ Resources:
         - Key: Name
           Value: !Sub ${AWS::StackName}-ecr-inventory-service
 
+  FrontendECRRepositoryUriParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: /storefront/frontend-ecr-repo-uri
+      Type: String
+      Value: !GetAtt FrontendECRRepository.RepositoryUri
+
+  OrdersServiceECRRepositoryUriParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: /storefront/orders-service-ecr-repo-uri
+      Type: String
+      Value: !GetAtt OrdersServiceECRRepository.RepositoryUri
+
+  DeliveryServiceECRRepositoryUriParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: /storefront/delivery-service-ecr-repo-uri
+      Type: String
+      Value: !GetAtt DeliveryServiceECRRepository.RepositoryUri
+
+  InventoryServiceECRRepositoryUriParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: /storefront/inventory-service-ecr-repo-uri
+      Type: String
+      Value: !GetAtt InventoryServiceECRRepository.RepositoryUri
+
 Outputs:
   FrontendECRRepositoryUri:
     Value: !GetAtt FrontendECRRepository.RepositoryUri
