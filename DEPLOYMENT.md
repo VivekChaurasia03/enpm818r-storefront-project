@@ -5,8 +5,6 @@ This guide provides end-to-end deployment instructions for the Storefront applic
 
 ## Architecture Overview
 
-![AWS Infrastructure Dependency Graph](storefront/image.png)
-
 The infrastructure consists of:
 - **VPC**: Core networking infrastructure
 - **Database**: RDS MySQL with credentials stored in AWS Secrets Manager
