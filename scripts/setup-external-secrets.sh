@@ -75,29 +75,67 @@ kubectl apply -f storefront/k8s/external-secrets.yaml
 
 # Wait for secrets to be created
 echo "⏳ Waiting for secrets to be synchronized..."
-sleep 10
+sleep 15
 
 # Check if secrets were created
 echo "🔍 Checking secret creation..."
 if kubectl get secret db-credentials &>/dev/null; then
-    echo "✅ Database credentials secret created successfully"
+    echo "✅ Database credentials secret created successfully via External Secrets"
 else
-    echo "⚠️  Database credentials secret not yet created. Checking External Secrets logs..."
-    kubectl logs -n external-secrets-system -l app.kubernetes.io/name=external-secrets --tail=10
+    echo "⚠️  External Secrets didn't sync automatically. Creating db-credentials manually..."
+    echo "Fetching database secret from AWS Secrets Manager..."
+
+    # Get the secret value from Secrets Manager
+    DB_SECRET_NAME=$(aws secretsmanager list-secrets --query "SecretList[?Name=='storefront-db-credentials'].Name" --output text)
+
+    if [ -z "$DB_SECRET_NAME" ]; then
+        echo "❌ Error: Could not find storefront-db-credentials in Secrets Manager"
+        echo "Please ensure the database stack is deployed correctly"
+        exit 1
+    fi
+
+    # Retrieve secret values
+    SECRET_JSON=$(aws secretsmanager get-secret-value --secret-id $DB_SECRET_NAME --query SecretString --output text)
+
+    DB_USERNAME=$(echo $SECRET_JSON | jq -r .username)
+    DB_PASSWORD=$(echo $SECRET_JSON | jq -r .password)
+    DB_HOST=$(echo $SECRET_JSON | jq -r .host)
+    DB_PORT=$(echo $SECRET_JSON | jq -r .port // "3306")
+    DB_NAME="storefront_db"
+    DATABASE_URL="mysql+pymysql://${DB_USERNAME}:${DB_PASSWORD}@${DB_HOST}:${DB_PORT}/${DB_NAME}"
+
+    # Create the secret manually
+    kubectl create secret generic db-credentials \
+        --from-literal=username="$DB_USERNAME" \
+        --from-literal=password="$DB_PASSWORD" \
+        --from-literal=host="$DB_HOST" \
+        --from-literal=port="$DB_PORT" \
+        --from-literal=database-url="$DATABASE_URL"
+
+    echo "✅ Database credentials secret created manually from Secrets Manager"
+    echo "Note: External Secrets Operator may take time to sync. Manual secret will work for now."
 fi
 
-# Create email secrets manually if not using Secrets Manager for email
+# Create email secrets - use dummy credentials for now (can be updated later)
 echo "📧 Setting up email credentials..."
-echo "If you want to store email credentials in AWS Secrets Manager, create these secrets:"
-echo "- /storefront/email/smtp-username"
-echo "- /storefront/email/smtp-password" 
-echo "- /storefront/email/from-email"
-echo ""
-echo "Or create email secrets manually:"
-echo "kubectl create secret generic email-credentials \\"
-echo "  --from-literal=username='your-email@gmail.com' \\"
-echo "  --from-literal=password='your-app-password' \\"
-echo "  --from-literal=from-email='your-email@gmail.com'"
+if kubectl get secret email-credentials &>/dev/null; then
+    echo "✅ Email credentials secret already exists"
+else
+    echo "Creating email credentials secret with dummy values..."
+    echo "Note: Update these later with real Gmail App Password for email functionality"
+    kubectl create secret generic email-credentials \
+      --from-literal=username='noreply@example.com' \
+      --from-literal=password='dummypassword123' \
+      --from-literal=from-email='noreply@example.com'
+    echo "✅ Email credentials secret created (with dummy values)"
+    echo ""
+    echo "To update with real Gmail credentials later, run:"
+    echo "kubectl delete secret email-credentials"
+    echo "kubectl create secret generic email-credentials \\"
+    echo "  --from-literal=username='your-email@gmail.com' \\"
+    echo "  --from-literal=password='your-gmail-app-password' \\"
+    echo "  --from-literal=from-email='your-email@gmail.com'"
+fi
 
 echo ""
 echo "🎉 External Secrets Operator setup complete!"

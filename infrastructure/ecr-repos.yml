@@ -3,6 +3,7 @@ Resources:
     Type: AWS::ECR::Repository
     Properties:
       RepositoryName: storefront-frontend
+      EmptyOnDelete: true
       ImageScanningConfiguration:
         ScanOnPush: true
       ImageTagMutability: MUTABLE
@@ -14,6 +15,7 @@ Resources:
     Type: AWS::ECR::Repository
     Properties:
       RepositoryName: storefront-orders-service
+      EmptyOnDelete: true
       ImageScanningConfiguration:
         ScanOnPush: true
       ImageTagMutability: MUTABLE
@@ -25,6 +27,7 @@ Resources:
     Type: AWS::ECR::Repository
     Properties:
       RepositoryName: storefront-delivery-service
+      EmptyOnDelete: true
       ImageScanningConfiguration:
         ScanOnPush: true
       ImageTagMutability: MUTABLE
@@ -36,6 +39,7 @@ Resources:
     Type: AWS::ECR::Repository
     Properties:
       RepositoryName: storefront-inventory-service
+      EmptyOnDelete: true
       ImageScanningConfiguration:
         ScanOnPush: true
       ImageTagMutability: MUTABLE

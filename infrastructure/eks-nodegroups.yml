@@ -28,7 +28,7 @@ Resources:
         MaxSize: 3
         DesiredSize: 1
       InstanceTypes:
-        - t3.micro
+        - t3.small
       Tags:
         "k8s.io/cluster-autoscaler/enabled": "true"
         "k8s.io/cluster-autoscaler/storefront-nodegroups": "owned"
@@ -45,7 +45,7 @@ Resources:
         MaxSize: 3
         DesiredSize: 1
       InstanceTypes:
-        - t3.micro
+        - t3.small
       Tags:
         "k8s.io/cluster-autoscaler/enabled": "true"
         "k8s.io/cluster-autoscaler/storefront-nodegroups": "owned"

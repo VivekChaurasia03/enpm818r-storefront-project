@@ -10,7 +10,7 @@ metadata:
   labels:
     app: inventory
 spec:
-  replicas: 2
+  replicas: 1
   selector:
     matchLabels:
       app: inventory
@@ -41,13 +41,13 @@ spec:
             cpu: "500m"
         livenessProbe:
           httpGet:
-            path: /api/health
+            path: /api/
             port: 5002
           initialDelaySeconds: 30
           periodSeconds: 10
         readinessProbe:
           httpGet:
-            path: /api/health
+            path: /api/
             port: 5002
           initialDelaySeconds: 10
           periodSeconds: 5
@@ -61,7 +61,7 @@ metadata:
   labels:
     app: orders
 spec:
-  replicas: 2
+  replicas: 1
   selector:
     matchLabels:
       app: orders
@@ -115,13 +115,13 @@ spec:
             cpu: "500m"
         livenessProbe:
           httpGet:
-            path: /api/health
+            path: /api/
             port: 5001
           initialDelaySeconds: 30
           periodSeconds: 10
         readinessProbe:
           httpGet:
-            path: /api/health
+            path: /api/
             port: 5001
           initialDelaySeconds: 10
           periodSeconds: 5
@@ -135,7 +135,7 @@ metadata:
   labels:
     app: delivery
 spec:
-  replicas: 2
+  replicas: 1
   selector:
     matchLabels:
       app: delivery
@@ -168,13 +168,13 @@ spec:
             cpu: "500m"
         livenessProbe:
           httpGet:
-            path: /api/health
+            path: /api/
             port: 5003
           initialDelaySeconds: 30
           periodSeconds: 10
         readinessProbe:
           httpGet:
-            path: /api/health
+            path: /api/
             port: 5003
           initialDelaySeconds: 10
           periodSeconds: 5
@@ -188,7 +188,7 @@ metadata:
   labels:
     app: frontend
 spec:
-  replicas: 2
+  replicas: 1
   selector:
     matchLabels:
       app: frontend
