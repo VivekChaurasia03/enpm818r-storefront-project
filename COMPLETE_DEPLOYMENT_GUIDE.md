@@ -43,36 +43,7 @@ Your IAM user/role needs permissions for:
 
 ## Phase 1: Infrastructure Deployment
 
-### Option A: Automated Deployment (Recommended)
-
-Use the automated script that handles all dependencies and correct IAM capabilities:
-
-```bash
-# Clone the repository (if not already done)
-git clone <repository-url>
-cd enpm818r-storefront-project
-
-# Make the script executable
-chmod +x scripts/deploy-infrastructure.sh
-
-# Run the deployment script
-./scripts/deploy-infrastructure.sh
-```
-
-This script will deploy all stacks in order:
-1. VPC
-2. ECR Repositories
-3. Database (RDS MySQL)
-4. Bastion Host (with kubectl and Helm pre-installed)
-5. EKS Cluster
-6. EKS Node Groups (2x t3.small instances)
-7. External Secrets IAM Role
-
-**Deployment time**: ~20-25 minutes total
-
-### Option B: Manual Step-by-Step Deployment
-
-If you prefer manual control, deploy stacks individually:
+Deploy stacks individually in the correct order:
 
 ```bash
 # 1. VPC
@@ -126,6 +97,8 @@ aws cloudformation deploy \
       OIDCProviderArn=$OIDC_ARN \
   --capabilities CAPABILITY_NAMED_IAM
 ```
+
+**Deployment time**: ~20-25 minutes total
 
 ### Monitor Stack Deployment
 

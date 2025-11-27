@@ -116,25 +116,17 @@ else
     echo "Note: External Secrets Operator may take time to sync. Manual secret will work for now."
 fi
 
-# Create email secrets - use dummy credentials for now (can be updated later)
+# Create email secrets with real Gmail credentials
 echo "📧 Setting up email credentials..."
 if kubectl get secret email-credentials &>/dev/null; then
     echo "✅ Email credentials secret already exists"
 else
-    echo "Creating email credentials secret with dummy values..."
-    echo "Note: Update these later with real Gmail App Password for email functionality"
+    echo "Creating email credentials secret with Gmail configuration..."
     kubectl create secret generic email-credentials \
-      --from-literal=username='noreply@example.com' \
-      --from-literal=password='dummypassword123' \
-      --from-literal=from-email='noreply@example.com'
-    echo "✅ Email credentials secret created (with dummy values)"
-    echo ""
-    echo "To update with real Gmail credentials later, run:"
-    echo "kubectl delete secret email-credentials"
-    echo "kubectl create secret generic email-credentials \\"
-    echo "  --from-literal=username='your-email@gmail.com' \\"
-    echo "  --from-literal=password='your-gmail-app-password' \\"
-    echo "  --from-literal=from-email='your-email@gmail.com'"
+      --from-literal=username='greycr80@gmail.com' \
+      --from-literal=password='bikz nofa okpg msdu' \
+      --from-literal=from-email='greycr80@gmail.com'
+    echo "✅ Email credentials secret created"
 fi
 
 echo ""
