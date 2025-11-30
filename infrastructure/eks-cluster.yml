@@ -38,6 +38,14 @@ Resources:
       KubernetesNetworkConfig:
         ServiceIpv4Cidr: 172.20.0.0/16
 
+  EKSClusterNameParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: /storefront/eks-cluster-name
+      Type: String
+      Value: !Ref EKSCluster
+      Description: EKS Cluster Name for storefront application
+
 Outputs:
   EKSClusterName:
     Value: !Ref EKSCluster
