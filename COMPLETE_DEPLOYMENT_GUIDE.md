@@ -532,40 +532,6 @@ aws cloudformation list-stacks --stack-status-filter DELETE_IN_PROGRESS
 - Keep VPC, ECR (minimal/no cost)
 - Keep database if you need to preserve data
 
----
-
-## Key Differences from Previous Deployment
-
-### ✅ Fixed Issues
-
-1. **Bastion kubectl/Helm**: Now pre-installed via UserData
-2. **Health checks**: Changed from `/api/health` to `/api/` (correct endpoint)
-3. **Node capacity**: Upgraded from t3.micro to t3.small (11 pods vs 4 pods per node)
-4. **Replica count**: Changed from 2 to 1 replica per deployment
-5. **EKS Access Management**: Manual configuration required for IAM users and bastion role
-6. **Database Initialization**: Must run `initialize-db` before deploying applications
-7. **Secret Creation**: Manual creation with proper host/port values from SSM parameters
-8. **LoadBalancer Type**: Frontend service automatically configured as LoadBalancer
-9. **SSM Parameters**: EKS cluster name now stored in SSM Parameter Store
-10. **IAM capabilities**: Fixed CAPABILITY_NAMED_IAM for bastion and EKS stacks
-
-### 📁 File Modifications
-
-- **bastion.yml**: Added kubectl and Helm installation in UserData
-- **eks-cluster.yml**: Added SSM parameter for cluster name
-- **eks-nodegroups.yml**: Changed from t3.micro to t3.small
-- **deployments.yaml**: Changed replicas from 2 to 1, health checks to `/api/`
-- **services.yaml**: Changed frontend service type to LoadBalancer
-- **deploy-infrastructure.ps1**: Automated deployment script (PowerShell)
-- **destroy-infrastructure.ps1**: Automated cleanup script (PowerShell)
-
-### 🗑️ Removed Components
-
-- **External Secrets Operator**: Removed due to complexity; using manual secret creation instead
-- **external-secrets-iam.yml**: CloudFormation stack no longer needed
-- **setup-external-secrets.sh**: Script deleted in favor of manual secret management
-
----
 
 ## Architecture Diagram
 
@@ -594,33 +560,3 @@ aws cloudformation list-stacks --stack-status-filter DELETE_IN_PROGRESS
 ```
 
 **Service Discovery**: All services use Kubernetes DNS (e.g., `http://inventory-service/api/`)
-
----
-
-## Support and Additional Resources
-
-- **AWS EKS Documentation**: https://docs.aws.amazon.com/eks/
-- **kubectl Cheat Sheet**: https://kubernetes.io/docs/reference/kubectl/cheatsheet/
-- **AWS CloudFormation**: https://docs.aws.amazon.com/cloudformation/
-
-For issues or questions, check the Troubleshooting section above or review pod logs.
-
----
-
-## Summary
-
-This deployment guide reflects all lessons learned from the initial deployment. All known issues have been addressed:
-
-✅ kubectl and Helm pre-installed on bastion
-✅ Correct health check endpoints
-✅ Sufficient node capacity (t3.small)
-✅ Correct IAM capabilities in all stacks
-✅ Manual secret creation with proper host/port values
-✅ Deployment scripts with proper dependencies
-✅ LoadBalancer for frontend access (automatic)
-✅ EKS cluster name stored in SSM Parameter Store
-✅ Database initialization step documented
-✅ EKS access configuration documented (Console and CLI)
-✅ Simplified secret management (removed External Secrets Operator)
-
-The deployment requires some manual steps (EKS access configuration, database initialization, secret creation) but is now well-documented and reliable.
