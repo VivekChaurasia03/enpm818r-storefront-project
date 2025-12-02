@@ -3,6 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 import os
 from .routes import router
 from .database import engine, Base
+from metrics import start_metrics_server
 
 # Create tables
 Base.metadata.create_all(bind=engine)
@@ -24,6 +25,9 @@ app.add_middleware(
 
 # Include routes
 app.include_router(router, prefix="/api", tags=["delivery"])
+
+# Include metrics server
+start_metrics_server()
 
 @app.get("/")
 def root():

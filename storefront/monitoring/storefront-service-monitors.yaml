@@ -1,0 +1,56 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: inventory-service-monitor
+  namespace: monitoring
+  labels:
+    release: prometheus  # must match your Prometheus instance's selector
+spec:
+  selector:
+    matchLabels:
+      app: inventory         # must match labels on *your Service*, NOT Deployment
+  endpoints:
+    - port: metrics       # must match the Service's port name
+      interval: 30s       # how often Prometheus will scrape
+      path: /metrics      # metrics scrape endpoint
+  namespaceSelector:
+    matchNames:
+      - default           # the namespace where your app's Service lives
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: order-service-monitor
+  namespace: monitoring
+  labels:
+    release: prometheus  # must match your Prometheus instance's selector
+spec:
+  selector:
+    matchLabels:
+      app: orders         # must match labels on *your Service*, NOT Deployment
+  endpoints:
+    - port: metrics       # must match the Service's port name
+      interval: 30s       # how often Prometheus will scrape
+      path: /metrics      # metrics scrape endpoint
+  namespaceSelector:
+    matchNames:
+      - default           # the namespace where your app's Service lives
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: delivery-service-monitor
+  namespace: monitoring
+  labels:
+    release: prometheus  # must match your Prometheus instance's selector
+spec:
+  selector:
+    matchLabels:
+      app: delivery         # must match labels on *your Service*, NOT Deployment
+  endpoints:
+    - port: metrics       # must match the Service's port name
+      interval: 30s       # how often Prometheus will scrape
+      path: /metrics      # metrics scrape endpoint
+  namespaceSelector:
+    matchNames:
+      - default           # the namespace where your app's Service lives

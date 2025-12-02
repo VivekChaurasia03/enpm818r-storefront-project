@@ -9,6 +9,7 @@ import string
 from .database import get_db
 from .models import Delivery
 from pydantic import BaseModel
+from prometheus_client import Counter
 
 router = APIRouter()
 
@@ -76,6 +77,17 @@ def root():
 @router.post("/delivery")
 async def create_delivery(delivery_data: CreateDeliverySchema, db: Session = Depends(get_db)):
     """Create a new delivery for an order"""
+    
+    # Create a 5% chance that the delivery fails
+    if random.random() < 0.05:
+        FAIL_DELIVERIES.inc()
+
+        return {
+        "message": "Delivery created successfully",
+        "data": delivery.to_dict()
+    }
+    else:
+        SUCCESS_DELIVERIES.inc()
     
     # Check if delivery already exists
     existing = db.query(Delivery).filter(Delivery.order_id == delivery_data.orderId).first()
