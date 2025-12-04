@@ -3,8 +3,6 @@
 # This script pulls secrets from AWS Secrets Manager and creates Kubernetes secrets
 # Run this script on the bastion host after infrastructure deployment
 
-set -e
-
 echo "=========================================="
 echo "Creating Kubernetes Secrets from AWS Secrets Manager"
 echo "=========================================="
