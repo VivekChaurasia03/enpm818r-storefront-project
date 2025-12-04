@@ -1,0 +1,147 @@
+# GitLab CI/CD Pipeline for Storefront Application
+# Simplified to match actual deployment process
+
+stages:
+  - build
+  - deploy
+
+variables:
+  AWS_REGION: us-east-1
+  EKS_CLUSTER_NAME: storefront-eks-cluster
+  K8S_NAMESPACE: default
+  STACK_PREFIX: storefront
+
+# Build and push all Docker images to ECR
+build_and_push_images:
+  stage: build
+  image: docker:24-dind
+  services:
+    - docker:24-dind
+  before_script:
+    - apk add --no-cache aws-cli bash
+    - export AWS_ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
+    - export ECR_REGISTRY="${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com"
+    - aws ecr get-login-password --region ${AWS_REGION} | docker login --username AWS --password-stdin ${ECR_REGISTRY}
+  script:
+    - |
+      # Build and push frontend
+      echo "Building frontend..."
+      cd storefront/frontend
+      docker build -t ${ECR_REGISTRY}/${STACK_PREFIX}-frontend:${CI_COMMIT_SHORT_SHA} .
+      docker tag ${ECR_REGISTRY}/${STACK_PREFIX}-frontend:${CI_COMMIT_SHORT_SHA} ${ECR_REGISTRY}/${STACK_PREFIX}-frontend:latest
+      docker push ${ECR_REGISTRY}/${STACK_PREFIX}-frontend:${CI_COMMIT_SHORT_SHA}
+      docker push ${ECR_REGISTRY}/${STACK_PREFIX}-frontend:latest
+      cd ../..
+
+    - |
+      # Build and push inventory service
+      echo "Building inventory service..."
+      cd storefront/backend/inventory-service
+      docker build -t ${ECR_REGISTRY}/${STACK_PREFIX}-inventory-service:${CI_COMMIT_SHORT_SHA} .
+      docker tag ${ECR_REGISTRY}/${STACK_PREFIX}-inventory-service:${CI_COMMIT_SHORT_SHA} ${ECR_REGISTRY}/${STACK_PREFIX}-inventory-service:latest
+      docker push ${ECR_REGISTRY}/${STACK_PREFIX}-inventory-service:${CI_COMMIT_SHORT_SHA}
+      docker push ${ECR_REGISTRY}/${STACK_PREFIX}-inventory-service:latest
+      cd ../../..
+
+    - |
+      # Build and push orders service
+      echo "Building orders service..."
+      cd storefront/backend/orders-service
+      docker build -t ${ECR_REGISTRY}/${STACK_PREFIX}-orders-service:${CI_COMMIT_SHORT_SHA} .
+      docker tag ${ECR_REGISTRY}/${STACK_PREFIX}-orders-service:${CI_COMMIT_SHORT_SHA} ${ECR_REGISTRY}/${STACK_PREFIX}-orders-service:latest
+      docker push ${ECR_REGISTRY}/${STACK_PREFIX}-orders-service:${CI_COMMIT_SHORT_SHA}
+      docker push ${ECR_REGISTRY}/${STACK_PREFIX}-orders-service:latest
+      cd ../../..
+
+    - |
+      # Build and push delivery service
+      echo "Building delivery service..."
+      cd storefront/backend/delivery-service
+      docker build -t ${ECR_REGISTRY}/${STACK_PREFIX}-delivery-service:${CI_COMMIT_SHORT_SHA} .
+      docker tag ${ECR_REGISTRY}/${STACK_PREFIX}-delivery-service:${CI_COMMIT_SHORT_SHA} ${ECR_REGISTRY}/${STACK_PREFIX}-delivery-service:latest
+      docker push ${ECR_REGISTRY}/${STACK_PREFIX}-delivery-service:${CI_COMMIT_SHORT_SHA}
+      docker push ${ECR_REGISTRY}/${STACK_PREFIX}-delivery-service:latest
+      cd ../../..
+
+    - |
+      # Save image URIs for deployment stage
+      echo "ECR_REGISTRY=${ECR_REGISTRY}" > build.env
+      echo "FRONTEND_IMAGE=${ECR_REGISTRY}/${STACK_PREFIX}-frontend:${CI_COMMIT_SHORT_SHA}" >> build.env
+      echo "INVENTORY_IMAGE=${ECR_REGISTRY}/${STACK_PREFIX}-inventory-service:${CI_COMMIT_SHORT_SHA}" >> build.env
+      echo "ORDERS_IMAGE=${ECR_REGISTRY}/${STACK_PREFIX}-orders-service:${CI_COMMIT_SHORT_SHA}" >> build.env
+      echo "DELIVERY_IMAGE=${ECR_REGISTRY}/${STACK_PREFIX}-delivery-service:${CI_COMMIT_SHORT_SHA}" >> build.env
+      cat build.env
+
+  artifacts:
+    reports:
+      dotenv: build.env
+  rules:
+    - if: $CI_COMMIT_BRANCH == "develop"
+      when: always
+    - if: $CI_COMMIT_BRANCH == "main"
+      when: always
+
+# Deploy to EKS
+deploy_to_eks:
+  stage: deploy
+  image: amazon/aws-cli:2.17.33
+  needs:
+    - job: build_and_push_images
+      artifacts: true
+  before_script:
+    - yum install -y jq gettext
+    - curl -LO "https://dl.k8s.io/release/$(curl -L -s https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl"
+    - chmod +x kubectl
+    - mv kubectl /usr/local/bin/
+    - aws eks update-kubeconfig --name ${EKS_CLUSTER_NAME} --region ${AWS_REGION}
+  script:
+    - |
+      echo "Deploying to EKS cluster: ${EKS_CLUSTER_NAME}"
+      echo "Namespace: ${K8S_NAMESPACE}"
+      echo "Using images:"
+      echo "  Frontend: ${FRONTEND_IMAGE}"
+      echo "  Inventory: ${INVENTORY_IMAGE}"
+      echo "  Orders: ${ORDERS_IMAGE}"
+      echo "  Delivery: ${DELIVERY_IMAGE}"
+
+    - |
+      # Update deployments.yaml with new image tags
+      cd storefront/k8s
+      cp deployments.yaml deployments.yaml.backup
+
+      sed -i "s|image:.*frontend.*|image: ${FRONTEND_IMAGE}|g" deployments.yaml
+      sed -i "s|image:.*inventory.*|image: ${INVENTORY_IMAGE}|g" deployments.yaml
+      sed -i "s|image:.*orders.*|image: ${ORDERS_IMAGE}|g" deployments.yaml
+      sed -i "s|image:.*delivery.*|image: ${DELIVERY_IMAGE}|g" deployments.yaml
+
+    - |
+      # Apply Kubernetes manifests
+      kubectl apply -f services.yaml
+      kubectl apply -f deployments.yaml
+
+    - |
+      # Wait for rollouts to complete
+      echo "Waiting for deployments to complete..."
+      kubectl rollout status deployment/frontend-deployment -n ${K8S_NAMESPACE} --timeout=5m
+      kubectl rollout status deployment/inventory-deployment -n ${K8S_NAMESPACE} --timeout=5m
+      kubectl rollout status deployment/orders-deployment -n ${K8S_NAMESPACE} --timeout=5m
+      kubectl rollout status deployment/delivery-deployment -n ${K8S_NAMESPACE} --timeout=5m
+
+    - |
+      # Show deployment status
+      echo "Deployment complete! Current status:"
+      kubectl get pods -n ${K8S_NAMESPACE}
+      kubectl get svc -n ${K8S_NAMESPACE}
+
+      # Get frontend URL
+      echo ""
+      echo "Frontend URL:"
+      kubectl get svc frontend-service -n ${K8S_NAMESPACE} -o jsonpath='{.status.loadBalancer.ingress[0].hostname}'
+      echo ""
+
+  rules:
+    - if: $CI_COMMIT_BRANCH == "develop"
+      when: manual
+    - if: $CI_COMMIT_BRANCH == "main"
+      when: manual
+  allow_failure: false

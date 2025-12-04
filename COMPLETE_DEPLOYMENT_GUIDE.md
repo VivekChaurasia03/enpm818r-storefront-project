@@ -82,28 +82,25 @@ aws cloudformation deploy \
   --template-file infrastructure/eks-nodegroups.yml \
   --capabilities CAPABILITY_IAM
 
+# 7. EKS Addons (Load Balancer Controller, Cluster Autoscaler)
+aws cloudformation deploy \
+  --stack-name storefront-addons \
+  --template-file infrastructure/eks-addons.yml \
+  --capabilities CAPABILITY_NAMED_IAM
+
 ```
 
-**Deployment time**: ~20-25 minutes total
-
-**Note**: The SSM parameter `/storefront/eks-cluster-name` is now automatically created by the eks-cluster.yml stack.
+**Deployment time**: ~25-30 minutes total
 
 ### Configure EKS Cluster Access
 
-After infrastructure deployment, you need to grant EKS access to your IAM user and the bastion role:
+After infrastructure deployment, you need to grant EKS access to your bastion role:
 
-**Option 1: Using AWS Console (Recommended)**
+**Using AWS Console (Recommended)**
 
 1. Go to AWS Console → EKS → Clusters → storefront-eks-cluster
 2. Click the **"Access"** tab
 3. Click **"Create access entry"**
-
-**For your IAM user:**
-- Principal ARN: `arn:aws:iam::<your-account-id>:user/<your-username>`
-- Click "Next"
-- Select access policy: **AmazonEKSClusterAdminPolicy**
-- Access scope: **Cluster**
-- Click "Create"
 
 **For bastion host:**
 - Principal ARN: Get it with:
@@ -114,41 +111,6 @@ After infrastructure deployment, you need to grant EKS access to your IAM user a
 - Select access policy: **AmazonEKSClusterAdminPolicy**
 - Access scope: **Cluster**
 - Click "Create"
-
-**Option 2: Using AWS CLI**
-
-```bash
-# Get your account ID and username
-ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
-USERNAME=$(aws sts get-caller-identity --query 'Arn' --output text | cut -d'/' -f2)
-
-# Get bastion role ARN
-BASTION_ROLE=$(aws iam list-roles --query "Roles[?starts_with(RoleName, 'storefront-bastion-BastionIAMRole')].Arn" --output text)
-
-# Create access entry for your IAM user
-aws eks create-access-entry \
-  --cluster-name storefront-eks-cluster \
-  --principal-arn "arn:aws:iam::${ACCOUNT_ID}:user/${USERNAME}"
-
-aws eks associate-access-policy \
-  --cluster-name storefront-eks-cluster \
-  --principal-arn "arn:aws:iam::${ACCOUNT_ID}:user/${USERNAME}" \
-  --policy-arn arn:aws:eks::aws:cluster-access-policy/AmazonEKSClusterAdminPolicy \
-  --access-scope type=cluster
-
-# Create access entry for bastion role
-aws eks create-access-entry \
-  --cluster-name storefront-eks-cluster \
-  --principal-arn "${BASTION_ROLE}"
-
-aws eks associate-access-policy \
-  --cluster-name storefront-eks-cluster \
-  --principal-arn "${BASTION_ROLE}" \
-  --policy-arn arn:aws:eks::aws:cluster-access-policy/AmazonEKSClusterAdminPolicy \
-  --access-scope type=cluster
-```
-
-**Wait for cluster update**: The cluster configuration will update (takes ~2-5 minutes). Wait for the update to complete before proceeding.
 
 ### Monitor Stack Deployment
 
@@ -239,40 +201,34 @@ mysql -h $DB_HOST -u admin -p"$DB_PASSWORD" storefront_db -e "SHOW TABLES;"
 
 ### Step 5: Create Kubernetes Secrets
 
-Create the required secrets manually:
+The secrets are automatically created from AWS Secrets Manager using a script:
 
 ```bash
-# Get database credentials from AWS Secrets Manager
-DB_SECRET_ARN=$(aws ssm get-parameter --name /storefront/db-secret-arn --query 'Parameter.Value' --output text)
-SECRET_JSON=$(aws secretsmanager get-secret-value --secret-id "$DB_SECRET_ARN" --query SecretString --output text)
-
-DB_USERNAME=$(echo $SECRET_JSON | jq -r .username)
-DB_PASSWORD=$(echo $SECRET_JSON | jq -r .password)
-DB_HOST=$(aws ssm get-parameter --name /storefront/db-endpoint --query 'Parameter.Value' --output text)
-DB_PORT="3306"
-DB_NAME="storefront_db"
-DATABASE_URL="mysql+pymysql://${DB_USERNAME}:${DB_PASSWORD}@${DB_HOST}:${DB_PORT}/${DB_NAME}"
-
-# Create database credentials secret
-kubectl create secret generic db-credentials \
-  --from-literal=username="$DB_USERNAME" \
-  --from-literal=password="$DB_PASSWORD" \
-  --from-literal=host="$DB_HOST" \
-  --from-literal=port="$DB_PORT" \
-  --from-literal=database-url="$DATABASE_URL"
-
-# Create email credentials secret (update with your Gmail credentials)
-kubectl create secret generic email-credentials \
-  --from-literal=username='your-email@gmail.com' \
-  --from-literal=password='your-gmail-app-password' \
-  --from-literal=from-email='your-email@gmail.com'
-
-# Verify secrets were created
-kubectl get secrets
-# Should show: db-credentials, email-credentials
+# Run the automated secret creation script
+chmod +x scripts/create-k8s-secrets.sh
+./scripts/create-k8s-secrets.sh
 ```
 
-**Note**: For email credentials, you need a Gmail App Password. See the "Updating Email Credentials" section below for instructions.
+**What this does**:
+- Pulls database credentials from AWS Secrets Manager (already created by infrastructure)
+- Pulls email credentials from AWS Secrets Manager (one-time setup required - see prerequisite below)
+- Creates Kubernetes secrets: `db-credentials` and `email-credentials`
+- Verifies secrets were created successfully
+
+**PREREQUISITE - Email Credentials (One-Time Setup Already on AWS please check before running)**:
+
+Before running the script for the first time, create the email credentials secret in AWS Secrets Manager from your local machine:
+
+```bash
+# Create email credentials secret (update with your Gmail credentials)
+aws secretsmanager create-secret \
+  --name storefront/email-credentials \
+  --description 'Email credentials for Storefront application' \
+  --secret-string '{"EMAIL_HOST":"smtp.gmail.com","EMAIL_PORT":"587","EMAIL_USER":"your-email@gmail.com","EMAIL_PASSWORD":"your-gmail-app-password","EMAIL_FROM":"your-email@gmail.com"}' \
+  --region us-east-1
+```
+
+**Note**: For the Gmail app password, enable 2FA on your Gmail account and create an app password at https://myaccount.google.com/apppasswords
 
 ### Step 6: Update Kubernetes Manifests
 
@@ -504,6 +460,7 @@ kubectl delete -f storefront/k8s/services.yaml
 
 ```bash
 # Delete in reverse order
+aws cloudformation delete-stack --stack-name storefront-addons
 aws cloudformation delete-stack --stack-name storefront-nodegroup
 aws cloudformation delete-stack --stack-name storefront-eks
 aws cloudformation delete-stack --stack-name storefront-bastion
