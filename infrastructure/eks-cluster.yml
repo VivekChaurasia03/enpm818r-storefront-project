@@ -1,3 +1,12 @@
+Parameters:
+  AdminUserArn:
+    Type: String
+    Description: IAM User ARN to grant EKS cluster admin access (e.g., arn:aws:iam::123456789012:user/username)
+    Default: ""
+
+Conditions:
+  HasAdminUser: !Not [!Equals [!Ref AdminUserArn, ""]]
+
 Resources:
   EKSClusterRole:
     Type: AWS::IAM::Role
@@ -25,7 +34,7 @@ Resources:
       RoleArn: !GetAtt EKSClusterRole.Arn
       Version: "1.29"
       ResourcesVpcConfig:
-        SubnetIds: 
+        SubnetIds:
           !Split
             - ","
             - !Sub
@@ -46,17 +55,45 @@ Resources:
       Value: !Ref EKSCluster
       Description: EKS Cluster Name for storefront application
 
+  # EKS Access Entry for Admin User
+  EKSAdminAccessEntry:
+    Type: AWS::EKS::AccessEntry
+    Condition: HasAdminUser
+    DependsOn: EKSCluster
+    Properties:
+      ClusterName: !Ref EKSCluster
+      PrincipalArn: !Ref AdminUserArn
+      Type: STANDARD
+      Tags:
+        - Key: Name
+          Value: !Sub ${AWS::StackName}-admin-access-entry
+
+  # EKS Access Policy Association for Admin User
+  EKSAdminAccessPolicy:
+    Type: AWS::EKS::AccessPolicyAssociation
+    Condition: HasAdminUser
+    DependsOn: EKSAdminAccessEntry
+    Properties:
+      ClusterName: !Ref EKSCluster
+      PrincipalArn: !Ref AdminUserArn
+      PolicyArn: arn:aws:eks::aws:cluster-access-policy/AmazonEKSClusterAdminPolicy
+      AccessScope:
+        Type: cluster
+
 Outputs:
   EKSClusterName:
     Value: !Ref EKSCluster
+
   EKSClusterArn:
     Value: !GetAtt EKSCluster.Arn
     Export:
       Name: storefront-eks-cluster-arn
+
   OIDCProviderUrl:
     Value: !GetAtt EKSCluster.OpenIdConnectIssuerUrl
     Export:
       Name: storefront-eks-oidc-provider-url
+
   EKSClusterSecurityGroupId:
     Value: !GetAtt EKSCluster.ClusterSecurityGroupId
     Export:

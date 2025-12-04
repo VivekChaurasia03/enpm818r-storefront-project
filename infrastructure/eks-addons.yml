@@ -57,13 +57,13 @@ Resources:
               "Statement": [
                 {
                   "Effect": "Allow",
-                  "Principal": {"Federated": "arn:aws:iam::${AWS::AccountId}:oidc-provider/${ImportedUrl}"},
+                  "Principal": {"Federated": "arn:aws:iam::${AWS::AccountId}:oidc-provider/${OidcProvider}"},
                   "Action": "sts:AssumeRoleWithWebIdentity",
-                  "Condition": {"StringEquals": {"${ImportedUrl}:sub": "system:serviceaccount:kube-system:aws-load-balancer-controller"}}
+                  "Condition": {"StringEquals": {"${OidcProvider}:sub": "system:serviceaccount:kube-system:aws-load-balancer-controller"}}
                 }
               ]
             }
-          - ImportedUrl: !ImportValue storefront-eks-oidc-provider-url
+          - OidcProvider: !Select [1, !Split ["//", !ImportValue storefront-eks-oidc-provider-url]]
       Tags:
         - Key: Name
           Value: !Sub ${AWS::StackName}-eks-lbc-role
@@ -101,13 +101,13 @@ Resources:
               "Statement": [
                 {
                   "Effect": "Allow",
-                  "Principal": {"Federated": "arn:aws:iam::${AWS::AccountId}:oidc-provider/${ImportedUrl}"},
+                  "Principal": {"Federated": "arn:aws:iam::${AWS::AccountId}:oidc-provider/${OidcProvider}"},
                   "Action": "sts:AssumeRoleWithWebIdentity",
-                  "Condition": {"StringEquals": {"${ImportedUrl}:sub": "system:serviceaccount:kube-system:cluster-autoscaler"}}
+                  "Condition": {"StringEquals": {"${OidcProvider}:sub": "system:serviceaccount:kube-system:cluster-autoscaler"}}
                 }
               ]
             }
-          - ImportedUrl: !ImportValue storefront-eks-oidc-provider-url
+          - OidcProvider: !Select [1, !Split ["//", !ImportValue storefront-eks-oidc-provider-url]]
       Tags:
         - Key: Name
           Value: !Sub ${AWS::StackName}-eks-cluster-autoscaler-role 

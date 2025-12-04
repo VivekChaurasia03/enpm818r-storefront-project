@@ -22,9 +22,9 @@ sed -i.bak "s|your-ecr-repo/inventory-service:latest|${INVENTORY_ECR}:latest|g" 
 sed -i.bak "s|your-ecr-repo/orders-service:latest|${ORDERS_ECR}:latest|g" storefront/k8s/deployments.yaml
 sed -i.bak "s|your-ecr-repo/delivery-service:latest|${DELIVERY_ECR}:latest|g" storefront/k8s/deployments.yaml
 
-echo "✅ Updated deployments.yaml with ECR URIs"
-echo "📁 Backup saved as deployments.yaml.bak"
+echo " Updated deployments.yaml with ECR URIs"
+echo " Backup saved as deployments.yaml.bak"
 
 # Show the changes
-echo "🔍 Updated image references:"
+echo " Updated image references:"
 grep "image:" storefront/k8s/deployments.yaml
