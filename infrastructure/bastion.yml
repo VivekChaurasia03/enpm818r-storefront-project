@@ -15,7 +15,7 @@ Resources:
         - arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore
         - arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryPowerUser
       Policies:
-        - PolicyName: AllowReadDBSecret
+        - PolicyName: AllowReadSecrets
           PolicyDocument:
             Version: "2012-10-17"
             Statement:
@@ -24,7 +24,8 @@ Resources:
                   - secretsmanager:GetSecretValue
                   - secretsmanager:DescribeSecret
                 Resource:
-                  !Join ["", [!ImportValue storefront-db-secret-arn, "*"]]
+                  - !Join ["", [!ImportValue storefront-db-secret-arn, "*"]]
+                  - !Sub "arn:aws:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:storefront/email-credentials-*"
         - PolicyName: AllowEKSAccess
           PolicyDocument:
             Version: "2012-10-17"

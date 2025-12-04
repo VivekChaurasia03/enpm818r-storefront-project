@@ -74,6 +74,9 @@ echo ""
 # 3. Create Kubernetes secret for database
 echo "3. Creating Kubernetes secret 'db-credentials'..."
 
+# Build DATABASE_URL in the format: mysql+pymysql://user:password@host:port/dbname
+DATABASE_URL="mysql+pymysql://${DB_USER}:${DB_PASSWORD}@${DB_ENDPOINT}:3306/storefront_db"
+
 # Check if secret already exists
 if kubectl get secret db-credentials &> /dev/null; then
     echo "   Secret 'db-credentials' already exists. Deleting and recreating..."
@@ -81,11 +84,7 @@ if kubectl get secret db-credentials &> /dev/null; then
 fi
 
 kubectl create secret generic db-credentials \
-    --from-literal=DB_HOST=$DB_ENDPOINT \
-    --from-literal=DB_PORT=3306 \
-    --from-literal=DB_NAME=storefront \
-    --from-literal=DB_USER=$DB_USER \
-    --from-literal=DB_PASSWORD=$DB_PASSWORD
+    --from-literal=database-url="$DATABASE_URL"
 
 echo "SUCCESS: Kubernetes secret 'db-credentials' created successfully"
 echo ""
@@ -100,11 +99,9 @@ if kubectl get secret email-credentials &> /dev/null; then
 fi
 
 kubectl create secret generic email-credentials \
-    --from-literal=EMAIL_HOST=$EMAIL_HOST \
-    --from-literal=EMAIL_PORT=$EMAIL_PORT \
-    --from-literal=EMAIL_USER=$EMAIL_USER \
-    --from-literal=EMAIL_PASSWORD=$EMAIL_PASSWORD \
-    --from-literal=EMAIL_FROM=$EMAIL_FROM
+    --from-literal=username="$EMAIL_USER" \
+    --from-literal=password="$EMAIL_PASSWORD" \
+    --from-literal=from-email="$EMAIL_FROM"
 
 echo "SUCCESS: Kubernetes secret 'email-credentials' created successfully"
 echo ""
