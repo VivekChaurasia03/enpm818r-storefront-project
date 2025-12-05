@@ -75,7 +75,9 @@ build_and_push_images:
 # --------------------------------------------------------------------
 deploy_to_eks:
   stage: deploy
-  image: amazon/aws-cli:2.17.33
+  image:
+    name: amazon/aws-cli:2.17.33
+    entrypoint: [""]
   needs:
     - job: build_and_push_images
       artifacts: true
