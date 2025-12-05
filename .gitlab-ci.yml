@@ -90,56 +90,52 @@ deploy_to_eks:
   needs:
     - job: build_and_push_images
       artifacts: true
-  before_script:
+  script:
+    # Install tools
     - yum install -y jq gettext
-    - curl -LO "https://dl.k8s.io/release/$(curl -L -s https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl"
+    - curl -Lo kubectl "https://dl.k8s.io/release/$(curl -Ls https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl"
     - chmod +x kubectl
     - mv kubectl /usr/local/bin/kubectl
     - kubectl version --client
-    - aws eks update-kubeconfig --name "${EKS_CLUSTER_NAME}" --region "${AWS_REGION}"
-  script:
-    - |
-      echo "Deploying to EKS cluster: ${EKS_CLUSTER_NAME}"
-      echo "Namespace: ${K8S_NAMESPACE}"
-      echo "Using images:"
-      echo "  Frontend: ${FRONTEND_IMAGE}"
-      echo "  Inventory: ${INVENTORY_IMAGE}"
-      echo "  Orders: ${ORDERS_IMAGE}"
-      echo "  Delivery: ${DELIVERY_IMAGE}"
 
-    - |
-      # Update deployments.yaml with new image tags
-      cd storefront/k8s
-      cp deployments.yaml deployments.yaml.backup
+    # Configure kubectl for your EKS cluster
+    - aws eks update-kubeconfig --name "$EKS_CLUSTER_NAME" --region "$AWS_REGION"
 
-      sed -i "s|image:.*frontend.*|image: ${FRONTEND_IMAGE}|g" deployments.yaml
-      sed -i "s|image:.*inventory.*|image: ${INVENTORY_IMAGE}|g" deployments.yaml
-      sed -i "s|image:.*orders.*|image: ${ORDERS_IMAGE}|g" deployments.yaml
-      sed -i "s|image:.*delivery.*|image: ${DELIVERY_IMAGE}|g" deployments.yaml
+    # Show what we're deploying
+    - echo "Deploying to EKS cluster: $EKS_CLUSTER_NAME"
+    - echo "Namespace: $K8S_NAMESPACE"
+    - echo "Frontend:  $FRONTEND_IMAGE"
+    - echo "Inventory: $INVENTORY_IMAGE"
+    - echo "Orders:    $ORDERS_IMAGE"
+    - echo "Delivery:  $DELIVERY_IMAGE"
 
-    - |
-      # Apply Kubernetes manifests
-      kubectl apply -f services.yaml
-      kubectl apply -f deployments.yaml
+    # Update deployments.yaml with new images
+    - cd storefront/k8s
+    - cp deployments.yaml deployments.yaml.backup
+    - sed -i "s|image:.*frontend.*|image: ${FRONTEND_IMAGE}|g" deployments.yaml
+    - sed -i "s|image:.*inventory.*|image: ${INVENTORY_IMAGE}|g" deployments.yaml
+    - sed -i "s|image:.*orders.*|image: ${ORDERS_IMAGE}|g" deployments.yaml
+    - sed -i "s|image:.*delivery.*|image: ${DELIVERY_IMAGE}|g" deployments.yaml
 
-    - |
-      # Wait for rollouts to complete
-      echo "Waiting for deployments to complete..."
-      kubectl rollout status deployment/frontend-deployment -n "${K8S_NAMESPACE}" --timeout=5m
-      kubectl rollout status deployment/inventory-deployment -n "${K8S_NAMESPACE}" --timeout=5m
-      kubectl rollout status deployment/orders-deployment -n "${K8S_NAMESPACE}" --timeout=5m
-      kubectl rollout status deployment/delivery-deployment -n "${K8S_NAMESPACE}" --timeout=5m
+    # Apply Kubernetes manifests
+    - kubectl apply -f services.yaml
+    - kubectl apply -f deployments.yaml
 
-    - |
-      # Show deployment status
-      echo "Deployment complete! Current status:"
-      kubectl get pods -n "${K8S_NAMESPACE}"
-      kubectl get svc -n "${K8S_NAMESPACE}"
+    # Wait for rollouts to complete
+    - echo "Waiting for deployments to complete..."
+    - kubectl rollout status deployment/frontend-deployment   -n "$K8S_NAMESPACE" --timeout=5m
+    - kubectl rollout status deployment/inventory-deployment  -n "$K8S_NAMESPACE" --timeout=5m
+    - kubectl rollout status deployment/orders-deployment     -n "$K8S_NAMESPACE" --timeout=5m
+    - kubectl rollout status deployment/delivery-deployment   -n "$K8S_NAMESPACE" --timeout=5m
 
-      echo ""
-      echo "Frontend URL (if LoadBalancer is provisioned):"
-      kubectl get svc frontend-service -n "${K8S_NAMESPACE}" -o jsonpath='{.status.loadBalancer.ingress[0].hostname}'
-      echo ""
+    # Show final status and frontend URL
+    - echo "Deployment complete! Current status:"
+    - kubectl get pods -n "$K8S_NAMESPACE"
+    - kubectl get svc  -n "$K8S_NAMESPACE"
+    - echo ""
+    - echo "Frontend URL (if LoadBalancer is provisioned):"
+    - kubectl get svc frontend-service -n "$K8S_NAMESPACE" -o jsonpath='{.status.loadBalancer.ingress[0].hostname}'
+    - echo ""
   rules:
     - if: $CI_COMMIT_BRANCH == "develop"
       when: manual
