@@ -1,31 +1,11 @@
 # GitLab CI/CD Pipeline for Storefront Application
-# Uses GitLab shared runners + Docker-in-Docker
+# Uses host Docker daemon (Docker-outside-of-Docker), no DinD
 
 image: docker:24
-
-services:
-  - name: docker:24-dind
-    alias: docker
 
 stages:
   - build
   - deploy
-
-variables:
-  # Docker-in-Docker settings required on shared runners
-  DOCKER_TLS_CERTDIR: "/certs"
-  DOCKER_HOST: "tcp://docker:2376"
-  DOCKER_TLS_VERIFY: "1"
-  DOCKER_CERT_PATH: "/certs/client"
-
-  # AWS / EKS values come from CI/CD variables:
-  # AWS_ACCESS_KEY_ID
-  # AWS_SECRET_ACCESS_KEY
-  # AWS_REGION
-  # AWS_ACCOUNT_ID
-  # EKS_CLUSTER_NAME
-  # K8S_NAMESPACE
-  # STACK_PREFIX
 
 # --------------------------------------------------------------------
 # BUILD: Build and push all Docker images to ECR
@@ -40,9 +20,9 @@ build_and_push_images:
     # Use AWS_ACCOUNT_ID from CI/CD variables to form the registry hostname
     - export ECR_REGISTRY="${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com"
 
-    # Login to ECR
-    - aws ecr get-login-password --region "${AWS_REGION}" \
-      | docker login --username AWS --password-stdin "${ECR_REGISTRY}"
+    # Login to ECR (uses host Docker daemon via /var/run/docker.sock)
+    - aws ecr get-login-password --region "${AWS_REGION}" | docker login --username AWS --password-stdin "${ECR_REGISTRY}"
+
   script:
     - |
       # Build and push frontend
