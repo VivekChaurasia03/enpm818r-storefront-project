@@ -80,20 +80,20 @@ deploy_to_eks:
     - job: build_and_push_images
       artifacts: true
   before_script:
-    - echo "=== Debug Info ==="
-    - echo "EKS_CLUSTER_NAME=$EKS_CLUSTER_NAME"
-    - echo "AWS_REGION=$AWS_REGION"
-    - echo "AWS CLI version:"
+    - echo "Debug Info"
+    - echo "EKS_CLUSTER_NAME is $EKS_CLUSTER_NAME"
+    - echo "AWS_REGION is $AWS_REGION"
+    - echo "AWS CLI version"
     - aws --version
-    - echo "=== Installing dependencies ==="
+    - echo "Installing dependencies"
     - yum install -y jq gettext tar gzip
-    - echo "=== Installing kubectl ==="
+    - echo "Installing kubectl"
     - curl -LO "https://dl.k8s.io/release/v1.28.0/bin/linux/amd64/kubectl"
     - chmod +x kubectl
     - mv kubectl /usr/local/bin/
     - kubectl version --client
-    - echo "=== Configuring kubectl for EKS ==="
-    - echo "Running: aws eks update-kubeconfig --name $EKS_CLUSTER_NAME --region $AWS_REGION"
+    - echo "Configuring kubectl for EKS"
+    - echo "Running aws eks update-kubeconfig"
     - aws eks update-kubeconfig --name $EKS_CLUSTER_NAME --region $AWS_REGION
   script:
     - |
@@ -134,4 +134,3 @@ deploy_to_eks:
     - if: $CI_COMMIT_BRANCH == "main"
       when: on_success
   allow_failure: false
-# Trigger pipeline
