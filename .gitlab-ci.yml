@@ -13,19 +13,12 @@ stages:
 build_and_push_images:
   stage: build
   before_script:
-    # Install AWS CLI and bash
     - apk add --no-cache aws-cli bash
     - aws --version
-
-    # Use AWS_ACCOUNT_ID from CI/CD variables to form the registry hostname
     - export ECR_REGISTRY="${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com"
-
-    # Login to ECR (uses host Docker daemon via /var/run/docker.sock)
     - aws ecr get-login-password --region "${AWS_REGION}" | docker login --username AWS --password-stdin "${ECR_REGISTRY}"
-
   script:
     - |
-      # Build and push frontend
       echo "Building frontend..."
       cd storefront/frontend
       docker build -t ${ECR_REGISTRY}/${STACK_PREFIX}-frontend:${CI_COMMIT_SHORT_SHA} .
@@ -34,8 +27,6 @@ build_and_push_images:
       docker push ${ECR_REGISTRY}/${STACK_PREFIX}-frontend:latest
       cd ../..
 
-    - |
-      # Build and push inventory service
       echo "Building inventory service..."
       cd storefront/backend/inventory-service
       docker build -t ${ECR_REGISTRY}/${STACK_PREFIX}-inventory-service:${CI_COMMIT_SHORT_SHA} .
@@ -44,8 +35,6 @@ build_and_push_images:
       docker push ${ECR_REGISTRY}/${STACK_PREFIX}-inventory-service:latest
       cd ../../..
 
-    - |
-      # Build and push orders service
       echo "Building orders service..."
       cd storefront/backend/orders-service
       docker build -t ${ECR_REGISTRY}/${STACK_PREFIX}-orders-service:${CI_COMMIT_SHORT_SHA} .
@@ -54,8 +43,6 @@ build_and_push_images:
       docker push ${ECR_REGISTRY}/${STACK_PREFIX}-orders-service:latest
       cd ../../..
 
-    - |
-      # Build and push delivery service
       echo "Building delivery service..."
       cd storefront/backend/delivery-service
       docker build -t ${ECR_REGISTRY}/${STACK_PREFIX}-delivery-service:${CI_COMMIT_SHORT_SHA} .
@@ -64,8 +51,6 @@ build_and_push_images:
       docker push ${ECR_REGISTRY}/${STACK_PREFIX}-delivery-service:latest
       cd ../../..
 
-    - |
-      # Save image URIs for deployment stage (dotenv artifact)
       echo "ECR_REGISTRY=${ECR_REGISTRY}" > build.env
       echo "FRONTEND_IMAGE=${ECR_REGISTRY}/${STACK_PREFIX}-frontend:${CI_COMMIT_SHORT_SHA}" >> build.env
       echo "INVENTORY_IMAGE=${ECR_REGISTRY}/${STACK_PREFIX}-inventory-service:${CI_COMMIT_SHORT_SHA}" >> build.env
@@ -91,51 +76,49 @@ deploy_to_eks:
     - job: build_and_push_images
       artifacts: true
   script:
-    # Install tools
-    - yum install -y jq gettext
-    - curl -Lo kubectl "https://dl.k8s.io/release/$(curl -Ls https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl"
-    - chmod +x kubectl
-    - mv kubectl /usr/local/bin/kubectl
-    - kubectl version --client
+    - |
+      set -e
 
-    # Configure kubectl for your EKS cluster
-    - aws eks update-kubeconfig --name "$EKS_CLUSTER_NAME" --region "$AWS_REGION"
+      # Install kubectl
+      yum install -y jq gettext
+      curl -Lo /usr/local/bin/kubectl "https://dl.k8s.io/release/$(curl -Ls https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl"
+      chmod +x /usr/local/bin/kubectl
+      kubectl version --client
 
-    # Show what we're deploying
-    - echo "Deploying to EKS cluster: $EKS_CLUSTER_NAME"
-    - echo "Namespace: $K8S_NAMESPACE"
-    - echo "Frontend:  $FRONTEND_IMAGE"
-    - echo "Inventory: $INVENTORY_IMAGE"
-    - echo "Orders:    $ORDERS_IMAGE"
-    - echo "Delivery:  $DELIVERY_IMAGE"
+      # Configure kubectl for your EKS cluster
+      aws eks update-kubeconfig --name "$EKS_CLUSTER_NAME" --region "$AWS_REGION"
 
-    # Update deployments.yaml with new images
-    - cd storefront/k8s
-    - cp deployments.yaml deployments.yaml.backup
-    - sed -i "s|image:.*frontend.*|image: ${FRONTEND_IMAGE}|g" deployments.yaml
-    - sed -i "s|image:.*inventory.*|image: ${INVENTORY_IMAGE}|g" deployments.yaml
-    - sed -i "s|image:.*orders.*|image: ${ORDERS_IMAGE}|g" deployments.yaml
-    - sed -i "s|image:.*delivery.*|image: ${DELIVERY_IMAGE}|g" deployments.yaml
+      echo "Deploying to EKS cluster: $EKS_CLUSTER_NAME"
+      echo "Namespace: $K8S_NAMESPACE"
+      echo "Frontend:  $FRONTEND_IMAGE"
+      echo "Inventory: $INVENTORY_IMAGE"
+      echo "Orders:    $ORDERS_IMAGE"
+      echo "Delivery:  $DELIVERY_IMAGE"
 
-    # Apply Kubernetes manifests
-    - kubectl apply -f services.yaml
-    - kubectl apply -f deployments.yaml
+      cd storefront/k8s
+      cp deployments.yaml deployments.yaml.backup
 
-    # Wait for rollouts to complete
-    - echo "Waiting for deployments to complete..."
-    - kubectl rollout status deployment/frontend-deployment   -n "$K8S_NAMESPACE" --timeout=5m
-    - kubectl rollout status deployment/inventory-deployment  -n "$K8S_NAMESPACE" --timeout=5m
-    - kubectl rollout status deployment/orders-deployment     -n "$K8S_NAMESPACE" --timeout=5m
-    - kubectl rollout status deployment/delivery-deployment   -n "$K8S_NAMESPACE" --timeout=5m
+      sed -i "s|image:.*frontend.*|image: ${FRONTEND_IMAGE}|g" deployments.yaml
+      sed -i "s|image:.*inventory.*|image: ${INVENTORY_IMAGE}|g" deployments.yaml
+      sed -i "s|image:.*orders.*|image: ${ORDERS_IMAGE}|g" deployments.yaml
+      sed -i "s|image:.*delivery.*|image: ${DELIVERY_IMAGE}|g" deployments.yaml
 
-    # Show final status and frontend URL
-    - echo "Deployment complete! Current status:"
-    - kubectl get pods -n "$K8S_NAMESPACE"
-    - kubectl get svc  -n "$K8S_NAMESPACE"
-    - echo ""
-    - echo "Frontend URL (if LoadBalancer is provisioned):"
-    - kubectl get svc frontend-service -n "$K8S_NAMESPACE" -o jsonpath='{.status.loadBalancer.ingress[0].hostname}'
-    - echo ""
+      kubectl apply -f services.yaml
+      kubectl apply -f deployments.yaml
+
+      echo "Waiting for deployments to complete..."
+      kubectl rollout status deployment/frontend-deployment   -n "$K8S_NAMESPACE" --timeout=5m
+      kubectl rollout status deployment/inventory-deployment  -n "$K8S_NAMESPACE" --timeout=5m
+      kubectl rollout status deployment/orders-deployment     -n "$K8S_NAMESPACE" --timeout=5m
+      kubectl rollout status deployment/delivery-deployment   -n "$K8S_NAMESPACE" --timeout=5m
+
+      echo "Deployment complete! Current status:"
+      kubectl get pods -n "$K8S_NAMESPACE"
+      kubectl get svc  -n "$K8S_NAMESPACE"
+      echo ""
+      echo "Frontend URL (if LoadBalancer is provisioned):"
+      kubectl get svc frontend-service -n "$K8S_NAMESPACE" -o jsonpath='{.status.loadBalancer.ingress[0].hostname}'
+      echo ""
   rules:
     - if: $CI_COMMIT_BRANCH == "develop"
       when: manual
