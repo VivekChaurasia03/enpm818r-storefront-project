@@ -80,16 +80,12 @@ deploy_to_eks:
     - job: build_and_push_images
       artifacts: true
   before_script:
-    - yum install -y jq gettext tar gzip
-    - |
-      echo "Installing kubectl..."
-      curl -LO "https://dl.k8s.io/release/$(curl -L -s https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl"
-      chmod +x kubectl
-      mv kubectl /usr/local/bin/
-      kubectl version --client
-    - |
-      echo "Configuring kubectl for EKS..."
-      aws eks update-kubeconfig --name "${EKS_CLUSTER_NAME}" --region "${AWS_REGION}"
+    - yum install -y jq gettext tar gzip -q
+    - curl -LO "https://dl.k8s.io/release/v1.28.0/bin/linux/amd64/kubectl"
+    - chmod +x kubectl
+    - mv kubectl /usr/local/bin/
+    - kubectl version --client
+    - aws eks update-kubeconfig --name $EKS_CLUSTER_NAME --region $AWS_REGION
   script:
     - |
       echo "Deploying to EKS cluster: $EKS_CLUSTER_NAME"
