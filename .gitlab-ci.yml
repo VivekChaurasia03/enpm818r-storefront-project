@@ -1,62 +1,66 @@
 # GitLab CI/CD Pipeline for Storefront Application
-# Uses host Docker daemon (Docker-outside-of-Docker), no DinD
-
-image: docker:24
+# Builds Docker images and deploys to EKS cluster
 
 stages:
   - build
   - deploy
+
+variables:
+  AWS_REGION: "us-east-1"
+  EKS_CLUSTER_NAME: "storefront-eks-cluster"
+  K8S_NAMESPACE: "default"
+  STACK_PREFIX: "storefront"
+  DOCKER_TLS_CERTDIR: "/certs"
 
 # --------------------------------------------------------------------
 # BUILD: Build and push all Docker images to ECR
 # --------------------------------------------------------------------
 build_and_push_images:
   stage: build
+  image: docker:24
+  services:
+    - docker:24-dind
   before_script:
     - apk add --no-cache aws-cli bash
     - aws --version
     - export ECR_REGISTRY="${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com"
+    - echo "ECR Registry is ${ECR_REGISTRY}"
     - aws ecr get-login-password --region "${AWS_REGION}" | docker login --username AWS --password-stdin "${ECR_REGISTRY}"
   script:
-    - |
-      echo "Building frontend..."
-      cd storefront/frontend
-      docker build -t ${ECR_REGISTRY}/${STACK_PREFIX}-frontend:${CI_COMMIT_SHORT_SHA} .
-      docker tag ${ECR_REGISTRY}/${STACK_PREFIX}-frontend:${CI_COMMIT_SHORT_SHA} ${ECR_REGISTRY}/${STACK_PREFIX}-frontend:latest
-      docker push ${ECR_REGISTRY}/${STACK_PREFIX}-frontend:${CI_COMMIT_SHORT_SHA}
-      docker push ${ECR_REGISTRY}/${STACK_PREFIX}-frontend:latest
-      cd ../..
-
-      echo "Building inventory service..."
-      cd storefront/backend/inventory-service
-      docker build -t ${ECR_REGISTRY}/${STACK_PREFIX}-inventory-service:${CI_COMMIT_SHORT_SHA} .
-      docker tag ${ECR_REGISTRY}/${STACK_PREFIX}-inventory-service:${CI_COMMIT_SHORT_SHA} ${ECR_REGISTRY}/${STACK_PREFIX}-inventory-service:latest
-      docker push ${ECR_REGISTRY}/${STACK_PREFIX}-inventory-service:${CI_COMMIT_SHORT_SHA}
-      docker push ${ECR_REGISTRY}/${STACK_PREFIX}-inventory-service:latest
-      cd ../../..
-
-      echo "Building orders service..."
-      cd storefront/backend/orders-service
-      docker build -t ${ECR_REGISTRY}/${STACK_PREFIX}-orders-service:${CI_COMMIT_SHORT_SHA} .
-      docker tag ${ECR_REGISTRY}/${STACK_PREFIX}-orders-service:${CI_COMMIT_SHORT_SHA} ${ECR_REGISTRY}/${STACK_PREFIX}-orders-service:latest
-      docker push ${ECR_REGISTRY}/${STACK_PREFIX}-orders-service:${CI_COMMIT_SHORT_SHA}
-      docker push ${ECR_REGISTRY}/${STACK_PREFIX}-orders-service:latest
-      cd ../../..
-
-      echo "Building delivery service..."
-      cd storefront/backend/delivery-service
-      docker build -t ${ECR_REGISTRY}/${STACK_PREFIX}-delivery-service:${CI_COMMIT_SHORT_SHA} .
-      docker tag ${ECR_REGISTRY}/${STACK_PREFIX}-delivery-service:${CI_COMMIT_SHORT_SHA} ${ECR_REGISTRY}/${STACK_PREFIX}-delivery-service:latest
-      docker push ${ECR_REGISTRY}/${STACK_PREFIX}-delivery-service:${CI_COMMIT_SHORT_SHA}
-      docker push ${ECR_REGISTRY}/${STACK_PREFIX}-delivery-service:latest
-      cd ../../..
-
-      echo "ECR_REGISTRY=${ECR_REGISTRY}" > build.env
-      echo "FRONTEND_IMAGE=${ECR_REGISTRY}/${STACK_PREFIX}-frontend:${CI_COMMIT_SHORT_SHA}" >> build.env
-      echo "INVENTORY_IMAGE=${ECR_REGISTRY}/${STACK_PREFIX}-inventory-service:${CI_COMMIT_SHORT_SHA}" >> build.env
-      echo "ORDERS_IMAGE=${ECR_REGISTRY}/${STACK_PREFIX}-orders-service:${CI_COMMIT_SHORT_SHA}" >> build.env
-      echo "DELIVERY_IMAGE=${ECR_REGISTRY}/${STACK_PREFIX}-delivery-service:${CI_COMMIT_SHORT_SHA}" >> build.env
-      cat build.env
+    - echo "Building frontend..."
+    - cd storefront/frontend
+    - docker build -t ${ECR_REGISTRY}/${STACK_PREFIX}-frontend:${CI_COMMIT_SHORT_SHA} .
+    - docker tag ${ECR_REGISTRY}/${STACK_PREFIX}-frontend:${CI_COMMIT_SHORT_SHA} ${ECR_REGISTRY}/${STACK_PREFIX}-frontend:latest
+    - docker push ${ECR_REGISTRY}/${STACK_PREFIX}-frontend:${CI_COMMIT_SHORT_SHA}
+    - docker push ${ECR_REGISTRY}/${STACK_PREFIX}-frontend:latest
+    - cd ../..
+    - echo "Building inventory service..."
+    - cd storefront/backend/inventory-service
+    - docker build -t ${ECR_REGISTRY}/${STACK_PREFIX}-inventory-service:${CI_COMMIT_SHORT_SHA} .
+    - docker tag ${ECR_REGISTRY}/${STACK_PREFIX}-inventory-service:${CI_COMMIT_SHORT_SHA} ${ECR_REGISTRY}/${STACK_PREFIX}-inventory-service:latest
+    - docker push ${ECR_REGISTRY}/${STACK_PREFIX}-inventory-service:${CI_COMMIT_SHORT_SHA}
+    - docker push ${ECR_REGISTRY}/${STACK_PREFIX}-inventory-service:latest
+    - cd ../../..
+    - echo "Building orders service..."
+    - cd storefront/backend/orders-service
+    - docker build -t ${ECR_REGISTRY}/${STACK_PREFIX}-orders-service:${CI_COMMIT_SHORT_SHA} .
+    - docker tag ${ECR_REGISTRY}/${STACK_PREFIX}-orders-service:${CI_COMMIT_SHORT_SHA} ${ECR_REGISTRY}/${STACK_PREFIX}-orders-service:latest
+    - docker push ${ECR_REGISTRY}/${STACK_PREFIX}-orders-service:${CI_COMMIT_SHORT_SHA}
+    - docker push ${ECR_REGISTRY}/${STACK_PREFIX}-orders-service:latest
+    - cd ../../..
+    - echo "Building delivery service..."
+    - cd storefront/backend/delivery-service
+    - docker build -t ${ECR_REGISTRY}/${STACK_PREFIX}-delivery-service:${CI_COMMIT_SHORT_SHA} .
+    - docker tag ${ECR_REGISTRY}/${STACK_PREFIX}-delivery-service:${CI_COMMIT_SHORT_SHA} ${ECR_REGISTRY}/${STACK_PREFIX}-delivery-service:latest
+    - docker push ${ECR_REGISTRY}/${STACK_PREFIX}-delivery-service:${CI_COMMIT_SHORT_SHA}
+    - docker push ${ECR_REGISTRY}/${STACK_PREFIX}-delivery-service:latest
+    - cd ../../..
+    - echo "ECR_REGISTRY=${ECR_REGISTRY}" > build.env
+    - echo "FRONTEND_IMAGE=${ECR_REGISTRY}/${STACK_PREFIX}-frontend:${CI_COMMIT_SHORT_SHA}" >> build.env
+    - echo "INVENTORY_IMAGE=${ECR_REGISTRY}/${STACK_PREFIX}-inventory-service:${CI_COMMIT_SHORT_SHA}" >> build.env
+    - echo "ORDERS_IMAGE=${ECR_REGISTRY}/${STACK_PREFIX}-orders-service:${CI_COMMIT_SHORT_SHA}" >> build.env
+    - echo "DELIVERY_IMAGE=${ECR_REGISTRY}/${STACK_PREFIX}-delivery-service:${CI_COMMIT_SHORT_SHA}" >> build.env
+    - cat build.env
   artifacts:
     reports:
       dotenv: build.env
@@ -75,50 +79,39 @@ deploy_to_eks:
   needs:
     - job: build_and_push_images
       artifacts: true
+  before_script:
+    - yum install -y jq gettext
+    - curl -Lo /usr/local/bin/kubectl "https://dl.k8s.io/release/$(curl -Ls https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl"
+    - chmod +x /usr/local/bin/kubectl
+    - kubectl version --client
+    - aws eks update-kubeconfig --name "$EKS_CLUSTER_NAME" --region "$AWS_REGION"
   script:
-    - |
-      set -e
-
-      # Install kubectl
-      yum install -y jq gettext
-      curl -Lo /usr/local/bin/kubectl "https://dl.k8s.io/release/$(curl -Ls https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl"
-      chmod +x /usr/local/bin/kubectl
-      kubectl version --client
-
-      # Configure kubectl for your EKS cluster
-      aws eks update-kubeconfig --name "$EKS_CLUSTER_NAME" --region "$AWS_REGION"
-
-      echo "Deploying to EKS cluster: $EKS_CLUSTER_NAME"
-      echo "Namespace: $K8S_NAMESPACE"
-      echo "Frontend:  $FRONTEND_IMAGE"
-      echo "Inventory: $INVENTORY_IMAGE"
-      echo "Orders:    $ORDERS_IMAGE"
-      echo "Delivery:  $DELIVERY_IMAGE"
-
-      cd storefront/k8s
-      cp deployments.yaml deployments.yaml.backup
-
-      sed -i "s|image:.*frontend.*|image: ${FRONTEND_IMAGE}|g" deployments.yaml
-      sed -i "s|image:.*inventory.*|image: ${INVENTORY_IMAGE}|g" deployments.yaml
-      sed -i "s|image:.*orders.*|image: ${ORDERS_IMAGE}|g" deployments.yaml
-      sed -i "s|image:.*delivery.*|image: ${DELIVERY_IMAGE}|g" deployments.yaml
-
-      kubectl apply -f services.yaml
-      kubectl apply -f deployments.yaml
-
-      echo "Waiting for deployments to complete..."
-      kubectl rollout status deployment/frontend-deployment   -n "$K8S_NAMESPACE" --timeout=5m
-      kubectl rollout status deployment/inventory-deployment  -n "$K8S_NAMESPACE" --timeout=5m
-      kubectl rollout status deployment/orders-deployment     -n "$K8S_NAMESPACE" --timeout=5m
-      kubectl rollout status deployment/delivery-deployment   -n "$K8S_NAMESPACE" --timeout=5m
-
-      echo "Deployment complete! Current status:"
-      kubectl get pods -n "$K8S_NAMESPACE"
-      kubectl get svc  -n "$K8S_NAMESPACE"
-      echo ""
-      echo "Frontend URL (if LoadBalancer is provisioned):"
-      kubectl get svc frontend-service -n "$K8S_NAMESPACE" -o jsonpath='{.status.loadBalancer.ingress[0].hostname}'
-      echo ""
+    - echo "Deploying to EKS cluster - $EKS_CLUSTER_NAME"
+    - echo "Namespace - $K8S_NAMESPACE"
+    - echo "Frontend - $FRONTEND_IMAGE"
+    - echo "Inventory - $INVENTORY_IMAGE"
+    - echo "Orders - $ORDERS_IMAGE"
+    - echo "Delivery - $DELIVERY_IMAGE"
+    - cd storefront/k8s
+    - cp deployments.yaml deployments.yaml.backup
+    - sed -i "s|image:.*frontend.*|image: ${FRONTEND_IMAGE}|g" deployments.yaml
+    - sed -i "s|image:.*inventory.*|image: ${INVENTORY_IMAGE}|g" deployments.yaml
+    - sed -i "s|image:.*orders.*|image: ${ORDERS_IMAGE}|g" deployments.yaml
+    - sed -i "s|image:.*delivery.*|image: ${DELIVERY_IMAGE}|g" deployments.yaml
+    - kubectl apply -f services.yaml
+    - kubectl apply -f deployments.yaml
+    - echo "Waiting for deployments to complete..."
+    - kubectl rollout status deployment/frontend-deployment -n "$K8S_NAMESPACE" --timeout=5m
+    - kubectl rollout status deployment/inventory-deployment -n "$K8S_NAMESPACE" --timeout=5m
+    - kubectl rollout status deployment/orders-deployment -n "$K8S_NAMESPACE" --timeout=5m
+    - kubectl rollout status deployment/delivery-deployment -n "$K8S_NAMESPACE" --timeout=5m
+    - echo "Deployment complete! Current status:"
+    - kubectl get pods -n "$K8S_NAMESPACE"
+    - kubectl get svc -n "$K8S_NAMESPACE"
+    - echo ""
+    - echo "Frontend URL:"
+    - kubectl get svc frontend-service -n "$K8S_NAMESPACE" -o jsonpath='{.status.loadBalancer.ingress[0].hostname}'
+    - echo ""
   rules:
     - if: $CI_COMMIT_BRANCH == "develop"
       when: manual
