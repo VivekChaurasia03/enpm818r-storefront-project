@@ -71,6 +71,7 @@ async def update_order_status(order_id: str, status: str):
 # Routes
 @router.get("/")
 def root():
+    logging.error("ROOOOOTTTTTT API")
     return {"service": "Delivery Service", "status": "running", "version": "1.0.0"}
 
 
@@ -80,6 +81,7 @@ async def create_delivery(delivery_data: CreateDeliverySchema, db: Session = Dep
     
     # Create a 5% chance that the delivery fails
     if random.random() < 0.05:
+        logging.error("Delivery FAILEDDDDDD. ")
         FAIL_DELIVERIES.inc()
 
         return {
@@ -87,6 +89,7 @@ async def create_delivery(delivery_data: CreateDeliverySchema, db: Session = Dep
         "data": delivery.to_dict()
     }
     else:
+        logging.error("Delivery Succeeeded! Storefront stock to the mooooonnnnnnnnn")
         SUCCESS_DELIVERIES.inc()
     
     # Check if delivery already exists

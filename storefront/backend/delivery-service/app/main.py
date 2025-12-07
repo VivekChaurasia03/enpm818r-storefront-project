@@ -4,6 +4,7 @@ import os
 from .routes import router
 from .database import engine, Base
 from metrics import start_metrics_server
+import logging
 
 # Create tables
 Base.metadata.create_all(bind=engine)
@@ -43,5 +44,6 @@ def health_check():
 
 if __name__ == "__main__":
     import uvicorn
+    logging.error("IN MAIN NOWWWWW")
     port = int(os.getenv("SERVICE_PORT", 5003))
     uvicorn.run("app.main:app", host="0.0.0.0", port=port, reload=True)
