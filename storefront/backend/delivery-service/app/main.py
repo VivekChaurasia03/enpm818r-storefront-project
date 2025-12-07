@@ -3,7 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 import os
 from .routes import router
 from .database import engine, Base
-from metrics import start_metrics_server
+from .metrics import start_metrics_server
 import logging
 
 # Create tables
