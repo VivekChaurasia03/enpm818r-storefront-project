@@ -9,8 +9,8 @@ import string
 import logging
 from .database import get_db
 from .models import Delivery
+from .metrics import SUCCESS_DELIVERIES, FAIL_DELIVERIES
 from pydantic import BaseModel
-from prometheus_client import Counter
 
 router = APIRouter()
 

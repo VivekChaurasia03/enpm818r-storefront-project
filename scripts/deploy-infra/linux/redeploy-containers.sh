@@ -1,5 +1,6 @@
-docker builder prune --all
+cd /opt/enpm818r-storefront-project/
 git pull
+#docker builder prune --all
 DELIVERY_ECR=$(aws ssm get-parameter --name /storefront/delivery-service-ecr-repo-uri --query 'Parameter.Value' --output text)
 (cd storefront/backend/delivery-service && docker build --no-cache -t $DELIVERY_ECR:latest .)
 ./scripts/build-and-push.sh
