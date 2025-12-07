@@ -22,7 +22,7 @@ spec:
       containers:
       - name: inventory
         imagePullPolicy: IfNotPresent
-        image: inventory-service:latest  # Update this
+        image: your-ecr-repo/inventory-service:latest  # Update this
         ports:
         - name: metrics
           containerPort: 5002
@@ -75,7 +75,7 @@ spec:
       containers:
       - name: orders
         imagePullPolicy: IfNotPresent
-        image: storefront-orders-service:latest  # Update this
+        image: your-ecr-repo/orders-service:latest  # Update this
         ports:
         - name: metrics
           containerPort: 5001
@@ -150,7 +150,7 @@ spec:
     spec:
       containers:
       - name: delivery
-        image: storefront-delivery-service:latest  # Update this
+        image: your-ecr-repo/delivery-service:latest  # Update this
         imagePullPolicy: IfNotPresent
         ports:
         - name: metrics
@@ -206,7 +206,7 @@ spec:
       containers:
       - name: frontend
         imagePullPolicy: IfNotPresent
-        image: storefront-frontend:latest  # Update this
+        image: your-ecr-repo/frontend:latest  # Update this
         ports:
         - containerPort: 80
         resources:
