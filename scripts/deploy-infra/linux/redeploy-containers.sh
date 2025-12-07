@@ -1,9 +1,12 @@
 docker builder prune --all
+git pull
+DELIVERY_ECR=$(aws ssm get-parameter --name /storefront/delivery-service-ecr-repo-uri --query 'Parameter.Value' --output text)
+(cd storefront/backend/delivery-service && docker build --no-cache -t $DELIVERY_ECR:latest .)
 ./scripts/build-and-push.sh
 git restore storefront/k8s/deployments.yaml
 ./scripts/update-manifests.sh
 kubectl delete -f storefront/k8s/deployments.yaml
-kubectl delete -f storefront/k8s/services.yaml
-kubectl apply -f storefront/k8s/services.yaml
+#kubectl delete -f storefront/k8s/services.yaml
+#kubectl apply -f storefront/k8s/services.yaml
 kubectl apply -f storefront/k8s/deployments.yaml
 kubectl get pods

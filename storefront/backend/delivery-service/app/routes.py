@@ -6,6 +6,7 @@ import httpx
 import os
 import random
 import string
+import logging
 from .database import get_db
 from .models import Delivery
 from pydantic import BaseModel
