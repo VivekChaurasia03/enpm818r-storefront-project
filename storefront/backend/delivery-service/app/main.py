@@ -41,9 +41,10 @@ def root():
 def health_check():
     return {"status": "healthy"}
 
-if __name__ != "__main__":
-    #uvicorn runs the main.py file twice to watch for file changes, but this can only be run once
-    start_metrics_server()
+@app.on_event("startup")
+def on_startup():
+    start_metrics_server(port=9002)
+
 if __name__ == "__main__":
     import uvicorn
     logging.error("IN MAIN NOWWWWW")
