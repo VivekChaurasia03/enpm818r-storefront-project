@@ -59,6 +59,9 @@ spec:
     port: 80
     targetPort: 5003
     protocol: TCP
+  - name: metrics
+    port: 9003
+    targetPort: 9003
   type: ClusterIP
 
 ---
