@@ -10,3 +10,6 @@ kubectl delete -f storefront/k8s/deployments.yaml
 #kubectl apply -f storefront/k8s/services.yaml
 kubectl apply -f storefront/k8s/deployments.yaml
 kubectl get pods
+
+#kubectl run curl-test --image=curlimages/curl:latest --restart=Never -it --rm -- sh -c "curl http://delivery-service/api/delivery"
+# kubectl run curl-test2 --image=curlimages/curl:latest --restart=Never -it --rm -- sh -c "curl http://delivery-service/api/deliveries"

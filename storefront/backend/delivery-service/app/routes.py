@@ -72,6 +72,19 @@ async def update_order_status(order_id: str, status: str):
 # Routes
 @router.get("/")
 def root():
+    if random.random() < 0.05:
+        logging.error("Delivery FAILEDDDDDD. ")
+        FAIL_DELIVERIES.inc()
+
+        return {
+        "message": "Delivery created successfully",
+        "data": delivery.to_dict()
+    }
+    else:
+        logging.error("Delivery Succeeeded! Storefront stock to the mooooonnnnnnnnn")
+        SUCCESS_DELIVERIES.inc()
+    logging.info(f"Current success deliveries: {SUCCESS_DELIVERIES._value.get()}")
+    logging.info(f"Current failed deliveries: {FAIL_DELIVERIES._value.get()}")
     logging.error("ROOOOOTTTTTT API")
     return {"service": "Delivery Service", "status": "running", "version": "1.0.0"}
 
