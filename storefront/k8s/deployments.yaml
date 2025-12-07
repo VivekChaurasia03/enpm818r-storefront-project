@@ -21,11 +21,11 @@ spec:
     spec:
       containers:
       - name: inventory
-        imagePullPolicy: IfNotPresent
         image: your-ecr-repo/inventory-service:latest  # Update this
         ports:
+        - containerPort: 5002
         - name: metrics
-          containerPort: 5002
+          containerPort: 9002
         env:
         - name: DATABASE_URL
           valueFrom:
@@ -74,11 +74,11 @@ spec:
     spec:
       containers:
       - name: orders
-        imagePullPolicy: IfNotPresent
         image: your-ecr-repo/orders-service:latest  # Update this
         ports:
+        - containerPort: 5001
         - name: metrics
-          containerPort: 5001
+          containerPort: 9001
         env:
         - name: DATABASE_URL
           valueFrom:
@@ -151,10 +151,10 @@ spec:
       containers:
       - name: delivery
         image: your-ecr-repo/delivery-service:latest  # Update this
-        imagePullPolicy: IfNotPresent
         ports:
+        - containerPort: 5003
         - name: metrics
-          containerPort: 5003
+          containerPort: 9003
         env:
         - name: DATABASE_URL
           valueFrom:
@@ -205,10 +205,12 @@ spec:
     spec:
       containers:
       - name: frontend
-        imagePullPolicy: IfNotPresent
         image: your-ecr-repo/frontend:latest  # Update this
         ports:
         - containerPort: 80
+        - name: metrics
+          containerPort: 9080
+
         resources:
           requests:
             memory: "128Mi"
