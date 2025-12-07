@@ -4,7 +4,7 @@ import logging
 SUCCESS_DELIVERIES = Counter('num_success_deliveries', 'Number of Successful Deliveries')
 FAIL_DELIVERIES = Counter('num_failed_deliveries', 'Number of Failed Deliveries')
 
-def start_metrics_server(port=9002):
+def start_metrics_server(port=9003):
 
         logging.error(f"starting metrics server {port}")
         start_http_server(port)
