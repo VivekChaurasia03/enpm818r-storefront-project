@@ -81,12 +81,12 @@ def root():
         SUCCESS_DELIVERIES.inc()
     for metric in SUCCESS_DELIVERIES.collect():
         for sample in metric.samples:
-            logging.info(f"{sample.name} = {sample.value}")
+            logging.error(f"{sample.name} = {sample.value}")
     for metric in FAIL_DELIVERIES.collect():
         for sample in metric.samples:
-            logging.info(f"{sample.name} = {sample.value}")
-    logging.info(f"Current success deliveries: {SUCCESS_DELIVERIES._value.get()}")
-    logging.info(f"Current failed deliveries: {FAIL_DELIVERIES._value.get()}")
+            logging.error(f"{sample.name} = {sample.value}")
+    logging.error(f"Current success deliveries: {SUCCESS_DELIVERIES._value.get()}")
+    logging.error(f"Current failed deliveries: {FAIL_DELIVERIES._value.get()}")
     logging.error("ROOT API (currently used for testing)")
     return {"service": "Delivery Service", "status": "running", "version": "1.0.0"}
 
