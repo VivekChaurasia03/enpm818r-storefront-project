@@ -176,9 +176,23 @@ def get_all_deliveries(
     status: Optional[str] = None,
     db: Session = Depends(get_db)
 ):
+    #Just here for testing
+        # Create a 5% chance that the delivery fails
+    if random.random() < 0.05:
+        logging.error("Delivery FAILEDDDDDD. ")
+        FAIL_DELIVERIES.inc()
+
+        return {
+        "message": "Delivery created successfully",
+        "data": delivery.to_dict()
+    }
+    else:
+        logging.error("Delivery Succeeeded! Storefront stock to the mooooonnnnnnnnn")
+        SUCCESS_DELIVERIES.inc()
+
+
     """Get all deliveries with optional filtering"""
     query = db.query(Delivery)
-    
     if status:
         query = query.filter(Delivery.status == status)
     
