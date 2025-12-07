@@ -43,7 +43,7 @@ def health_check():
 
 @app.on_event("startup")
 def on_startup():
-    start_metrics_server(port=9002)
+    start_metrics_server(port=9003)
 
 if __name__ == "__main__":
     import uvicorn
