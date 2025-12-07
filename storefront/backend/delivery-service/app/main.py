@@ -27,8 +27,7 @@ app.add_middleware(
 # Include routes
 app.include_router(router, prefix="/api", tags=["delivery"])
 
-# Include metrics server
-start_metrics_server()
+
 
 @app.get("/")
 def root():
@@ -42,6 +41,9 @@ def root():
 def health_check():
     return {"status": "healthy"}
 
+if __name__ != "__main__":
+    #uvicorn runs the main.py file twice to watch for file changes, but this can only be run once
+    start_metrics_server()
 if __name__ == "__main__":
     import uvicorn
     logging.error("IN MAIN NOWWWWW")
