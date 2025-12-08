@@ -233,3 +233,8 @@ Outputs:
     Value: !Ref BastionInstance
     Export:
       Name: storefront-bastion-instance-id
+
+  BastionSecurityGroupId:
+    Value: !Ref BastionSecurityGroup
+    Export:
+      Name: storefront-bastion-sg-id

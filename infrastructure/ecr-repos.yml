@@ -6,7 +6,7 @@ Resources:
       EmptyOnDelete: true
       ImageScanningConfiguration:
         ScanOnPush: true
-      ImageTagMutability: MUTABLE
+      ImageTagMutability: IMMUTABLE
       Tags:
         - Key: Name
           Value: !Sub ${AWS::StackName}-ecr-frontend
@@ -18,7 +18,7 @@ Resources:
       EmptyOnDelete: true
       ImageScanningConfiguration:
         ScanOnPush: true
-      ImageTagMutability: MUTABLE
+      ImageTagMutability: IMMUTABLE
       Tags:
         - Key: Name
           Value: !Sub ${AWS::StackName}-ecr-orders-service
@@ -30,7 +30,7 @@ Resources:
       EmptyOnDelete: true
       ImageScanningConfiguration:
         ScanOnPush: true
-      ImageTagMutability: MUTABLE
+      ImageTagMutability: IMMUTABLE
       Tags:
         - Key: Name
           Value: !Sub ${AWS::StackName}-ecr-delivery-service
@@ -42,7 +42,7 @@ Resources:
       EmptyOnDelete: true
       ImageScanningConfiguration:
         ScanOnPush: true
-      ImageTagMutability: MUTABLE
+      ImageTagMutability: IMMUTABLE
       Tags:
         - Key: Name
           Value: !Sub ${AWS::StackName}-ecr-inventory-service

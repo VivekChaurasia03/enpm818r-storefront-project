@@ -32,11 +32,28 @@ Resources:
               - "${PrivateSubnetIds},${PublicSubnetIds}"
               - PrivateSubnetIds: !ImportValue storefront-private-subnet-ids
                 PublicSubnetIds: !ImportValue storefront-public-subnet-ids
-        EndpointPublicAccess: true
-        EndpointPrivateAccess: false
+        EndpointPublicAccess: false
+        EndpointPrivateAccess: true
         SecurityGroupIds: []
       KubernetesNetworkConfig:
         ServiceIpv4Cidr: 172.20.0.0/16
+      Logging:
+        ClusterLogging:
+          EnabledTypes:
+            - Type: api
+            - Type: audit
+            - Type: authenticator
+            - Type: controllerManager
+            - Type: scheduler
+
+  BastionToClusterAPIIngress:
+    Type: AWS::EC2::SecurityGroupIngress
+    Properties:
+      GroupId: !GetAtt EKSCluster.ClusterSecurityGroupId
+      IpProtocol: tcp
+      FromPort: 443
+      ToPort: 443
+      SourceSecurityGroupId: !ImportValue storefront-bastion-sg-id
 
   EKSClusterNameParameter:
     Type: AWS::SSM::Parameter
