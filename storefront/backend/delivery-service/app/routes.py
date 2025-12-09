@@ -9,7 +9,7 @@ import string
 import logging
 from .database import get_db
 from .models import Delivery
-from .metrics import SUCCESS_DELIVERIES, FAIL_DELIVERIES
+from .metrics import SUCCESS_DELIVERIES, FAIL_DELIVERIES, LAST_DELIVERY_ID, SEC_LAST_DELIVERY_ID, THIRD_LAST_DELIVERY_ID
 from pydantic import BaseModel
 
 router = APIRouter()
@@ -42,7 +42,7 @@ def generate_delivery_id(order_id: str):
 
 def generate_tracking_number():
     """Generate random tracking number"""
-    return f"TRK-{''.join(random.choices(string.ascii_uppercase + string.digits, k=12))}"
+    return f"TRK-{''.join(random.choices(string.digits, k=12))}"
 
 
 async def get_order_details(order_id: str):
@@ -72,19 +72,6 @@ async def update_order_status(order_id: str, status: str):
 # Routes
 @router.get("/")
 def root():
-    if random.random() < 0.05:
-        logging.error("Delivery FAILEDDDDDD. ")
-        FAIL_DELIVERIES.inc()
-
-    else:
-        logging.error("Delivery Succeeeded! Storefront stock to the mooooonnnnnnnnn")
-        SUCCESS_DELIVERIES.inc()
-    for metric in SUCCESS_DELIVERIES.collect():
-        for sample in metric.samples:
-            logging.error(f"{sample.name} = {sample.value}")
-    for metric in FAIL_DELIVERIES.collect():
-        for sample in metric.samples:
-            logging.error(f"{sample.name} = {sample.value}")
     logging.error(f"Current success deliveries: {SUCCESS_DELIVERIES._value.get()}")
     logging.error(f"Current failed deliveries: {FAIL_DELIVERIES._value.get()}")
     logging.error("ROOT API (currently used for testing)")
@@ -95,18 +82,8 @@ def root():
 async def create_delivery(delivery_data: CreateDeliverySchema, db: Session = Depends(get_db)):
     """Create a new delivery for an order"""
     
-    # Create a 5% chance that the delivery fails
-    if random.random() < 0.05:
-        logging.error("Delivery FAILEDDDDDD. ")
-        FAIL_DELIVERIES.inc()
-
-        return {
-        "message": "Delivery created successfully",
-        "data": delivery.to_dict()
-    }
-    else:
-        logging.error("Delivery Succeeeded! Storefront stock to the mooooonnnnnnnnn")
-        SUCCESS_DELIVERIES.inc()
+    logging.error("Delivery Succeeeded! Storefront stock to the mooooonnnnnnnnn")
+    SUCCESS_DELIVERIES.inc()
     
     # Check if delivery already exists
     existing = db.query(Delivery).filter(Delivery.order_id == delivery_data.orderId).first()
@@ -121,6 +98,31 @@ async def create_delivery(delivery_data: CreateDeliverySchema, db: Session = Dep
     # Generate IDs
     delivery_id = generate_delivery_id(delivery_data.orderId)
     tracking_number = generate_tracking_number()
+    
+    logging.error("delivery ID")
+    logging.error(f"{LAST_DELIVERY_ID._value.get()}")
+    logging.error(f"{SEC_DELIVERY_ID._value.get()}")
+    logging.error(f"{SEC_DELIVERY_ID._value.get()}")
+    THIRD_DELIVERY_ID.set(SEC_DELIVERY_ID._value.get())
+    SEC_DELIVERY_ID.set(LAST_DELIVERY_ID._value.get())
+    LAST_DELIVERY_ID.set(int(tracking_number[4:]))
+
+    for metric in SUCCESS_DELIVERIES.collect():
+        for sample in metric.samples:
+            logging.error(f"{sample.name} = {sample.value}")
+    for metric in FAIL_DELIVERIES.collect():
+        for sample in metric.samples:
+            logging.error(f"{sample.name} = {sample.value}")
+
+    for metric in LAST_DELIVIERY_ID.collect():
+        for sample in metric.samples:
+            logging.error(f"{sample.name} = {sample.value}")
+    for metric in SEC_DELIVERY_ID.collect():
+        for sample in metric.samples:
+            logging.error(f"{sample.name} = {sample.value}")
+    for metric in THIRD_DEVLIERY_ID.collect():
+        for sample in metric.samples:
+            logging.error(f"{sample.name} = {sample.value}")
     
     # Create initial event
     initial_event = {
@@ -191,19 +193,6 @@ def get_all_deliveries(
     status: Optional[str] = None,
     db: Session = Depends(get_db)
 ):
-    #Just here for testing
-        # Create a 5% chance that the delivery fails
-    if random.random() < 0.05:
-        logging.error("Delivery FAILEDDDDDD. ")
-        FAIL_DELIVERIES.inc()
-
-        return {
-        "message": "Delivery created successfully",
-        "data": delivery.to_dict()
-    }
-    else:
-        logging.error("Delivery Succeeeded! Storefront stock to the mooooonnnnnnnnn")
-        SUCCESS_DELIVERIES.inc()
 
 
     """Get all deliveries with optional filtering"""
