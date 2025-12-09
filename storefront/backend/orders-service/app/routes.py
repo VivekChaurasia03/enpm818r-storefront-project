@@ -241,17 +241,18 @@ async def create_order(order_data: CreateOrderSchema, db: Session = Depends(get_
     items = db.query(OrderItem).filter(OrderItem.order_id == order_id).all()
     order_dict["items"] = [item.to_dict() for item in items]
     
-    async with httpx.AsyncClient() as client:
-        await client.post(
-            f"{DELIVERY_SERVICE_URL}/delivery",
-             json={
+    try:
+        async with httpx.AsyncClient() as client:
+            await client.post(
+                f"{DELIVERY_SERVICE_URL}/delivery",
+                json={
                     "orderId": order_id,
                     "carrier": "FedEx",
                     "carrierService": "Express"
                 }
             )
-        except httpx.HTTPError:
-            pass  # Continue even if delivery creation fails
+    except httpx.HTTPError:
+        pass  # Continue even if delivery creation fails
     
 
     return {
