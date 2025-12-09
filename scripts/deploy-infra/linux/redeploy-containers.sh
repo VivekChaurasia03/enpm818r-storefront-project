@@ -14,3 +14,9 @@ kubectl get pods
 
 #kubectl run curl-test --image=curlimages/curl:latest --restart=Never -it --rm -- sh -c "curl http://delivery-service/api/delivery"
 # kubectl run curl-test2 --image=curlimages/curl:latest --restart=Never -it --rm -- sh -c "curl http://delivery-service/api/deliveries"
+
+#for port forwarding
+#aws ssm start-session \
+#  --target i-0511522bb24db0624 \
+#  --document-name AWS-StartPortForwardingSession \
+#  --parameters '{"portNumber":["9090"], "localPortNumber":["9090"]}'
