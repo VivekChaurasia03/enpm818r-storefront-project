@@ -9,7 +9,7 @@ import string
 import logging
 from .database import get_db
 from .models import Delivery
-from .metrics import SUCCESS_DELIVERIES, FAIL_DELIVERIES, LAST_DELIVERY_ID, SEC_LAST_DELIVERY_ID, THIRD_LAST_DELIVERY_ID
+from .metrics import SUCCESS_DELIVERIES, FAIL_DELIVERIES, LAST_DELIVERY_ID, SEC_DELIVERY_ID, THIRD_DELIVERY_ID
 from pydantic import BaseModel
 
 router = APIRouter()
@@ -123,7 +123,7 @@ async def create_delivery(delivery_data: CreateDeliverySchema, db: Session = Dep
     for metric in THIRD_DEVLIERY_ID.collect():
         for sample in metric.samples:
             logging.error(f"{sample.name} = {sample.value}")
-    
+
     # Create initial event
     initial_event = {
         "timestamp": datetime.now().isoformat(),

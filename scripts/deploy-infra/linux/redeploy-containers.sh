@@ -20,3 +20,6 @@ kubectl get pods
 #  --target i-0511522bb24db0624 \
 #  --document-name AWS-StartPortForwardingSession \
 #  --parameters '{"portNumber":["9090"], "localPortNumber":["9090"]}'
+
+#sh-5.2$ kubectl get secret prometheus-grafana -n monitoring -o jsonpath="{.data.admin-password}" | base64 --decode
+#     aVhzhB9Tbus3OOAI5jMpPIpG0aEfZ3GVbGJfpdx4

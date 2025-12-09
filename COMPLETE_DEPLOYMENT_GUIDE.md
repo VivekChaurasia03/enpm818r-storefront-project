@@ -247,6 +247,9 @@ kubectl apply -f storefront/k8s/services.yaml
 # Deploy application deployments
 kubectl apply -f storefront/k8s/deployments.yaml
 
+# Deploy Monitoring
+kubectl apply -f storefront/monitoring/sotrefront-service-monitors.yaml
+
 # Check pod status
 kubectl get pods -w
 ```
