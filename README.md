@@ -1,93 +1,174 @@
-# enpm818r-storefront-project
+# Storefront - Microservices E-Commerce Application on AWS EKS
 
+A production-ready e-commerce application built with microservices architecture, deployed on Amazon EKS (Elastic Kubernetes Service).
 
+## Architecture
 
-## Getting started
+The application consists of:
+- **Frontend**: React-based web interface (Nginx)
+- **Inventory Service**: Product catalog and stock management (Python/FastAPI)
+- **Orders Service**: Order processing and email notifications (Python/FastAPI)
+- **Delivery Service**: Delivery tracking and management (Python/FastAPI)
+- **Database**: RDS MySQL with AWS Secrets Manager integration
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+## AWS Infrastructure
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+- VPC with public and private subnets across 2 Availability Zones
+- EKS Cluster (Kubernetes 1.29) with managed node groups
+- RDS MySQL database
+- ECR repositories for container images
+- Bastion host for secure deployment access
+- External Secrets Operator for secret management
+- Classic Load Balancer for frontend access
 
-## Add your files
+## Quick Start
 
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+### Prerequisites
+
+- AWS CLI v2 configured with credentials
+- AWS Systems Manager Session Manager plugin
+- Appropriate AWS permissions (CloudFormation, EKS, RDS, ECR, IAM)
+
+### Deploy Infrastructure
+
+```bash
+# Clone the repository
+git clone <repository-url>
+cd enpm818r-storefront-project
+
+# Deploy all infrastructure (takes ~20-25 minutes)
+chmod +x scripts/deploy-infrastructure.sh
+./scripts/deploy-infrastructure.sh
+```
+
+### Deploy Application
+
+```bash
+# Connect to bastion host
+INSTANCE_ID=$(aws cloudformation describe-stacks --stack-name storefront-bastion --query "Stacks[0].Outputs[?OutputKey=='BastionInstanceId'].OutputValue" --output text)
+aws ssm start-session --target $INSTANCE_ID
+
+# On bastion: Navigate to project and run deployment scripts
+cd /opt/enpm818r-storefront-project
+./scripts/build-and-push.sh              # Build and push Docker images
+./scripts/setup-external-secrets.sh      # Setup secrets
+./scripts/update-manifests.sh            # Update k8s manifests
+kubectl apply -f storefront/k8s/         # Deploy to Kubernetes
+
+# Expose frontend via LoadBalancer
+kubectl patch service frontend-service -p '{"spec":{"type":"LoadBalancer"}}'
+kubectl get service frontend-service     # Get the URL
+```
+
+### Undeploy Infrastructure
+
+```bash
+# Delete all infrastructure (takes ~15-20 minutes)
+chmod +x scripts/undeploy-infrastructure.sh
+./scripts/undeploy-infrastructure.sh
+```
+
+## Documentation
+
+See [COMPLETE_DEPLOYMENT_GUIDE.md](COMPLETE_DEPLOYMENT_GUIDE.md) for comprehensive deployment instructions, troubleshooting, and operational guidance.
+
+## Project Structure
 
 ```
-cd existing_repo
-git remote add origin https://code.umd.edu/jguo123/enpm818r-storefront-project.git
-git branch -M main
-git push -uf origin main
+.
+├── infrastructure/              # CloudFormation templates
+│   ├── vpc.yml
+│   ├── db.yml
+│   ├── ecr-repos.yml
+│   ├── bastion.yml
+│   ├── eks-cluster.yml
+│   ├── eks-nodegroups.yml
+│   └── external-secrets-iam.yml
+├── scripts/                     # Deployment automation scripts
+│   ├── deploy-infrastructure.sh
+│   ├── undeploy-infrastructure.sh
+│   ├── build-and-push.sh
+│   ├── setup-external-secrets.sh
+│   └── update-manifests.sh
+├── storefront/
+│   ├── frontend/               # React frontend
+│   ├── backend/
+│   │   ├── inventory-service/  # FastAPI microservice
+│   │   ├── orders-service/     # FastAPI microservice
+│   │   └── delivery-service/   # FastAPI microservice
+│   └── k8s/                    # Kubernetes manifests
+│       ├── deployments.yaml
+│       ├── services.yaml
+│       └── external-secrets.yaml
+└── COMPLETE_DEPLOYMENT_GUIDE.md # Full documentation
+
 ```
 
-## Integrate with your tools
+## Features
 
-- [ ] [Set up project integrations](https://code.umd.edu/jguo123/enpm818r-storefront-project/-/settings/integrations)
+- Microservices architecture with service discovery
+- Container orchestration with Kubernetes
+- Automated secret management with External Secrets Operator
+- Health checks and readiness probes
+- Horizontal scalability
+- Infrastructure as Code (CloudFormation)
+- Secure bastion-based deployment
 
-## Collaborate with your team
+## Technology Stack
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+**Frontend**: React, Vite, Nginx
+**Backend**: Python, FastAPI, SQLAlchemy
+**Database**: MySQL 8.0
+**Infrastructure**: AWS (VPC, EKS, RDS, ECR, ALB)
+**Container Orchestration**: Kubernetes
+**CI/CD**: Automated deployment scripts
+**Secret Management**: AWS Secrets Manager + External Secrets Operator
 
-## Test and Deploy
+## Cost Estimate
 
-Use the built-in continuous integration in GitLab.
+Running 24/7: ~$0.20/hour (~$5/day)
+- EKS Cluster: $0.10/hour
+- 2x t3.small nodes: $0.04/hour
+- RDS: $0.017/hour
+- Load Balancer: $0.025/hour
+- Bastion: $0.012/hour
 
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
+## Scaling
 
-***
+```bash
+# Scale deployments
+kubectl scale deployment inventory-deployment --replicas=2
+kubectl scale deployment orders-deployment --replicas=2
 
-# Editing this README
+# Current node capacity: 2x t3.small = 22 pods total
+# Can run 2 replicas of each service comfortably
+```
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+## Monitoring
 
-## Suggestions for a good README
+```bash
+# View pod status
+kubectl get pods
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+# Check logs
+kubectl logs -l app=frontend --tail=50
 
-## Name
-Choose a self-explaining name for your project.
-
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
-
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
-
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
-
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
-
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+# View resource usage
+kubectl top nodes
+kubectl top pods
+```
 
 ## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+For issues or questions:
+1. Check [COMPLETE_DEPLOYMENT_GUIDE.md](COMPLETE_DEPLOYMENT_GUIDE.md) troubleshooting section
+2. Review pod logs: `kubectl logs <pod-name>`
+3. Check events: `kubectl get events --sort-by='.lastTimestamp'`
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+## Authors
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
-
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
-
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+ENPM818R Group Project - Fall 2025
 
 ## License
-For open source projects, say how it is licensed.
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+Educational project for ENPM818R course

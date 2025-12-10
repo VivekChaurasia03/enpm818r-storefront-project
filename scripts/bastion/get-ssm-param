@@ -1,0 +1,3 @@
+#!/bin/bash
+
+echo $(aws ssm get-parameter --name "$1" | jq -r .Parameter.Value)

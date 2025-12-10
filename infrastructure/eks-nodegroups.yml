@@ -1,0 +1,57 @@
+Resources:
+  EKSNodeRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service:
+                - ec2.amazonaws.com
+            Action:
+              - sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/AmazonEKSWorkerNodePolicy
+        - arn:aws:iam::aws:policy/AmazonEKS_CNI_Policy
+        - arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryReadOnly
+
+  NodeGroup1:
+    Type: AWS::EKS::Nodegroup
+    Properties:
+      ClusterName: !ImportValue storefront-eks-cluster-name
+      NodeRole: !GetAtt EKSNodeRole.Arn
+      Subnets: 
+        - !ImportValue storefront-private-subnet-1-id
+      ScalingConfig:
+        MinSize: 1
+        MaxSize: 3
+        DesiredSize: 1
+      InstanceTypes:
+        - t3.small
+      Tags:
+        "k8s.io/cluster-autoscaler/enabled": "true"
+        "k8s.io/cluster-autoscaler/storefront-nodegroups": "owned"
+
+  NodeGroup2:
+    Type: AWS::EKS::Nodegroup
+    Properties:
+      ClusterName: !ImportValue storefront-eks-cluster-name
+      NodeRole: !GetAtt EKSNodeRole.Arn
+      Subnets: 
+        - !ImportValue storefront-private-subnet-2-id
+      ScalingConfig:
+        MinSize: 1
+        MaxSize: 3
+        DesiredSize: 1
+      InstanceTypes:
+        - t3.small
+      Tags:
+        "k8s.io/cluster-autoscaler/enabled": "true"
+        "k8s.io/cluster-autoscaler/storefront-nodegroups": "owned"
+
+Outputs:
+  EKSNodeRoleArn:
+    Value: !GetAtt EKSNodeRole.Arn
+    Export:
+      Name: storefront-eks-node-role-arn

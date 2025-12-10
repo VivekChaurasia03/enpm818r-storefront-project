@@ -1,0 +1,94 @@
+Resources:
+  FrontendECRRepository:
+    Type: AWS::ECR::Repository
+    Properties:
+      RepositoryName: storefront-frontend
+      EmptyOnDelete: true
+      ImageScanningConfiguration:
+        ScanOnPush: true
+      ImageTagMutability: IMMUTABLE
+      Tags:
+        - Key: Name
+          Value: !Sub ${AWS::StackName}-ecr-frontend
+
+  OrdersServiceECRRepository:
+    Type: AWS::ECR::Repository
+    Properties:
+      RepositoryName: storefront-orders-service
+      EmptyOnDelete: true
+      ImageScanningConfiguration:
+        ScanOnPush: true
+      ImageTagMutability: IMMUTABLE
+      Tags:
+        - Key: Name
+          Value: !Sub ${AWS::StackName}-ecr-orders-service
+
+  DeliveryServiceECRRepository:
+    Type: AWS::ECR::Repository
+    Properties:
+      RepositoryName: storefront-delivery-service
+      EmptyOnDelete: true
+      ImageScanningConfiguration:
+        ScanOnPush: true
+      ImageTagMutability: IMMUTABLE
+      Tags:
+        - Key: Name
+          Value: !Sub ${AWS::StackName}-ecr-delivery-service
+
+  InventoryServiceECRRepository:
+    Type: AWS::ECR::Repository
+    Properties:
+      RepositoryName: storefront-inventory-service
+      EmptyOnDelete: true
+      ImageScanningConfiguration:
+        ScanOnPush: true
+      ImageTagMutability: IMMUTABLE
+      Tags:
+        - Key: Name
+          Value: !Sub ${AWS::StackName}-ecr-inventory-service
+
+  FrontendECRRepositoryUriParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: /storefront/frontend-ecr-repo-uri
+      Type: String
+      Value: !GetAtt FrontendECRRepository.RepositoryUri
+
+  OrdersServiceECRRepositoryUriParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: /storefront/orders-service-ecr-repo-uri
+      Type: String
+      Value: !GetAtt OrdersServiceECRRepository.RepositoryUri
+
+  DeliveryServiceECRRepositoryUriParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: /storefront/delivery-service-ecr-repo-uri
+      Type: String
+      Value: !GetAtt DeliveryServiceECRRepository.RepositoryUri
+
+  InventoryServiceECRRepositoryUriParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: /storefront/inventory-service-ecr-repo-uri
+      Type: String
+      Value: !GetAtt InventoryServiceECRRepository.RepositoryUri
+
+Outputs:
+  FrontendECRRepositoryUri:
+    Value: !GetAtt FrontendECRRepository.RepositoryUri
+    Export:
+      Name: storefront-frontend-ecr-repo-uri
+  OrdersServiceECRRepositoryUri:
+    Value: !GetAtt OrdersServiceECRRepository.RepositoryUri
+    Export:
+      Name: storefront-orders-service-ecr-repo-uri
+  DeliveryServiceECRRepositoryUri:
+    Value: !GetAtt DeliveryServiceECRRepository.RepositoryUri
+    Export:
+      Name: storefront-delivery-service-ecr-repo-uri
+  InventoryServiceECRRepositoryUri:
+    Value: !GetAtt InventoryServiceECRRepository.RepositoryUri
+    Export:
+      Name: storefront-inventory-service-ecr-repo-uri

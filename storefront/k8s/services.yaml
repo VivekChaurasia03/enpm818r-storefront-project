@@ -1,0 +1,82 @@
+# Kubernetes Services for Storefront Application
+# These services enable DNS-based service discovery within the cluster
+
+---
+# Inventory Service
+apiVersion: v1
+kind: Service
+metadata:
+  name: inventory-service
+  namespace: default
+  labels:
+    app: inventory
+    tier: backend
+spec:
+  selector:
+    app: inventory
+  ports:
+  - name: http
+    port: 80
+    targetPort: 5002
+    protocol: TCP
+  type: ClusterIP
+
+---
+# Orders Service
+apiVersion: v1
+kind: Service
+metadata:
+  name: orders-service
+  namespace: default
+  labels:
+    app: orders
+    tier: backend
+spec:
+  selector:
+    app: orders
+  ports:
+  - name: http
+    port: 80
+    targetPort: 5001
+    protocol: TCP
+  type: ClusterIP
+
+---
+# Delivery Service
+apiVersion: v1
+kind: Service
+metadata:
+  name: delivery-service
+  namespace: default
+  labels:
+    app: delivery
+    tier: backend
+spec:
+  selector:
+    app: delivery
+  ports:
+  - name: http
+    port: 80
+    targetPort: 5003
+    protocol: TCP
+  type: ClusterIP
+
+---
+# Frontend Service
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend-service
+  namespace: default
+  labels:
+    app: frontend
+    tier: frontend
+spec:
+  selector:
+    app: frontend
+  ports:
+  - name: http
+    port: 80
+    targetPort: 80
+    protocol: TCP
+  type: LoadBalancer
