@@ -1,0 +1,29 @@
+#!/bin/bash
+
+aws ecr get-login-password --region us-east-1 | docker login --username AWS --password-stdin 257393806342.dkr.ecr.us-east-1.amazonaws.com
+
+
+frontendUri=$(get-ssm-param "/storefront/frontend-ecr-repo-uri")
+ordersUri=$(get-ssm-param "/storefront/orders-service-ecr-repo-uri")
+deliveryUri=$(get-ssm-param "/storefront/delivery-service-ecr-repo-uri")
+inventoryUri=$(get-ssm-param "/storefront/inventory-service-ecr-repo-uri")
+
+cd /opt/enpm818r-storefront-project/storefront/frontend
+docker build -t storefront-frontend .
+docker tag storefront-frontend:latest "$frontendUri:latest"
+docker push "$frontendUri:latest"
+
+cd /opt/enpm818r-storefront-project/storefront/backend/orders-service
+docker build -t storefront-orders-service .
+docker tag storefront-orders-service:latest "$ordersUri:latest"
+docker push "$ordersUri:latest"
+
+cd /opt/enpm818r-storefront-project/storefront/backend/delivery-service
+docker build -t storefront-delivery-service .
+docker tag storefront-delivery-service:latest "$deliveryUri:latest"
+docker push "$deliveryUri:latest"
+
+cd /opt/enpm818r-storefront-project/storefront/backend/inventory-service
+docker build -t storefront-inventory-service .
+docker tag storefront-inventory-service:latest "$inventoryUri:latest"
+docker push "$inventoryUri:latest"

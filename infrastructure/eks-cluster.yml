@@ -1,0 +1,83 @@
+Resources:
+  EKSClusterRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub ${AWS::StackName}-eks-cluster-role
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service:
+                - eks.amazonaws.com
+            Action:
+              - sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/AmazonEKSClusterPolicy
+      Tags:
+        - Key: Name
+          Value: !Sub ${AWS::StackName}-eks-cluster-role
+
+  EKSCluster:
+    Type: AWS::EKS::Cluster
+    Properties:
+      Name: !ImportValue storefront-eks-cluster-name
+      RoleArn: !GetAtt EKSClusterRole.Arn
+      Version: "1.29"
+      ResourcesVpcConfig:
+        SubnetIds:
+          !Split
+            - ","
+            - !Sub
+              - "${PrivateSubnetIds},${PublicSubnetIds}"
+              - PrivateSubnetIds: !ImportValue storefront-private-subnet-ids
+                PublicSubnetIds: !ImportValue storefront-public-subnet-ids
+        EndpointPublicAccess: false
+        EndpointPrivateAccess: true
+        SecurityGroupIds: []
+      KubernetesNetworkConfig:
+        ServiceIpv4Cidr: 172.20.0.0/16
+      Logging:
+        ClusterLogging:
+          EnabledTypes:
+            - Type: api
+            - Type: audit
+            - Type: authenticator
+            - Type: controllerManager
+            - Type: scheduler
+
+  BastionToClusterAPIIngress:
+    Type: AWS::EC2::SecurityGroupIngress
+    Properties:
+      GroupId: !GetAtt EKSCluster.ClusterSecurityGroupId
+      IpProtocol: tcp
+      FromPort: 443
+      ToPort: 443
+      SourceSecurityGroupId: !ImportValue storefront-bastion-sg-id
+
+  EKSClusterNameParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: /storefront/eks-cluster-name
+      Type: String
+      Value: !Ref EKSCluster
+      Description: EKS Cluster Name for storefront application
+
+Outputs:
+  EKSClusterName:
+    Value: !Ref EKSCluster
+
+  EKSClusterArn:
+    Value: !GetAtt EKSCluster.Arn
+    Export:
+      Name: storefront-eks-cluster-arn
+
+  OIDCProviderUrl:
+    Value: !GetAtt EKSCluster.OpenIdConnectIssuerUrl
+    Export:
+      Name: storefront-eks-oidc-provider-url
+
+  EKSClusterSecurityGroupId:
+    Value: !GetAtt EKSCluster.ClusterSecurityGroupId
+    Export:
+      Name: storefront-eks-cluster-sg-id

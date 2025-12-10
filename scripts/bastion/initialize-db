@@ -1,0 +1,20 @@
+#!/bin/bash
+
+set -e
+
+dbEndpoint=$(get-ssm-param "/storefront/db-endpoint")
+
+if [ -z "$dbEndpoint" ]; then
+  echo "Error: Couldn't retrieve db endpoint." >&2
+  exit 1
+fi
+
+dbUsername=$(get-db-credentials | jq -r .username)
+dbPass=$(get-db-credentials | jq -r .password)
+
+if [[ -z "$dbUsername" || -z "$dbPass" ]]; then
+  echo "Error: Unable to pull credentials from secrets manager."
+  exit 1
+fi
+
+mysql -h "$dbEndpoint" -u "$dbUsername" -p"$dbPass" < /opt/enpm818r-storefront-project/storefront/init.sql
