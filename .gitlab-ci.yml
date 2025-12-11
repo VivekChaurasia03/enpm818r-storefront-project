@@ -90,6 +90,8 @@ deploy_to_eks:
     - aws eks update-kubeconfig --name storefront-eks-cluster --region us-east-1
   script:
     - |
+      caller_identity=$(aws sts get-caller-identity)
+      echo "Caller Identity: $caller_identity"
       echo "Deploying to EKS cluster: $EKS_CLUSTER_NAME"
       echo "Namespace: $K8S_NAMESPACE"
       echo "Frontend: $FRONTEND_IMAGE"
