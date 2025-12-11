@@ -46,6 +46,16 @@ Resources:
             - Type: controllerManager
             - Type: scheduler
 
+  GitlabRunnerToClusterAPIIngress:
+    Type: AWS::EC2::SecurityGroupIngress
+    Properties:
+      GroupId: !GetAtt EKSCluster.ClusterSecurityGroupId
+      IpProtocol: tcp
+      FromPort: 443
+      ToPort: 443
+      CidrIp: 0.0.0.0/0
+      Description: Allow inbound from external GitLab runner
+
   BastionToClusterAPIIngress:
     Type: AWS::EC2::SecurityGroupIngress
     Properties:
