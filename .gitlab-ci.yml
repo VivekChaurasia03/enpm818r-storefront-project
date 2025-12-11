@@ -87,7 +87,7 @@ deploy_to_eks:
     - chmod +x kubectl
     - mv kubectl /usr/local/bin/
     - kubectl version --client
-    - aws eks update-kubeconfig --name storefront-eks-cluster --region us-east-1 --role-arn "${ADMIN_ROLE_ARN}""
+    - aws eks update-kubeconfig --name storefront-eks-cluster --region us-east-1 --role-arn "${ADMIN_ROLE_ARN}"
   script:
     - |
       caller_identity=$(aws sts get-caller-identity)
