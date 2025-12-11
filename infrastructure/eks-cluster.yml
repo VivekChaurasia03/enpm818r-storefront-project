@@ -32,7 +32,7 @@ Resources:
               - "${PrivateSubnetIds},${PublicSubnetIds}"
               - PrivateSubnetIds: !ImportValue storefront-private-subnet-ids
                 PublicSubnetIds: !ImportValue storefront-public-subnet-ids
-        EndpointPublicAccess: false
+        EndpointPublicAccess: true
         EndpointPrivateAccess: true
         SecurityGroupIds: []
       KubernetesNetworkConfig:
