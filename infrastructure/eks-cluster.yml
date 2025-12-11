@@ -46,6 +46,17 @@ Resources:
             - Type: controllerManager
             - Type: scheduler
 
+  GitlabRunnerAccessEntry:
+    Type: AWS::EKS::AccessEntry
+    Properties:
+      ClusterName: !Ref EKSCluster
+      PrincipalArn: !Sub "arn:aws:iam::${AWS::AccountId}:role/AdminRole"
+      Type: STANDARD
+      AccessPolicies:
+        - PolicyArn: arn:aws:eks::aws:cluster-access-policy/AmazonEKSClusterAdminPolicy
+          AccessScope:
+            Type: cluster
+
   GitlabRunnerToClusterAPIIngress:
     Type: AWS::EC2::SecurityGroupIngress
     Properties:
